@@ -7,7 +7,10 @@ LEVELS = {
 }
 
 LANG_NAMES = {
-    "en": "English", "zh-TW": "Traditional Chinese (Taiwan)", "es": "Spanish",
+    "en": "English",
+    "zh-TW": "Traditional Chinese (Taiwan, 繁體中文)",
+    "zh-CN": "Simplified Chinese (简体中文)",
+    "es": "Spanish",
     "fr": "French", "de": "German", "ar": "Arabic", "pt": "Portuguese",
     "ja": "Japanese", "hi": "Hindi",
 }
@@ -34,6 +37,13 @@ Safety rules:
 - If a topic is not appropriate for school, politely steer back to learning.
 - If someone seems upset or unsafe, encourage them to talk to a trusted adult.
 """
+
+
+def grader_request(lang: str) -> str:
+    return {
+        "zh-CN": "请检查图片中的数学作业。保留原始算式和 JSON 键名，所有 comment、hint、encouragement 必须用简体中文，不能用英文。只提示首次出错的那一步如何改进，不要给出正确答案。每行只对照上一行判断，最终答案另按原方程核对。",
+        "zh-TW": "請檢查圖片中的數學作業。保留原始算式和 JSON 鍵名，所有 comment、hint、encouragement 必須用臺灣繁體中文，不能用英文或簡體字。只提示首次出錯的那一步如何改善，不要給出正確答案。每行只對照上一行判斷，最終答案另按原方程式核對。",
+    }.get(lang, "Please check my working.")
 
 
 def grader_system(lang: str) -> str:

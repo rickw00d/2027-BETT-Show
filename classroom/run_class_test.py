@@ -32,7 +32,7 @@ async def benchmark(count, workers):
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
-    parser.add_argument("--count",type=int,default=28)
+    parser.add_argument("--count",type=int,default=30)
     parser.add_argument("--workers",type=int,default=1)
     args=parser.parse_args()
     asyncio.run(benchmark(args.count,args.workers))

@@ -115,14 +115,24 @@ const Edge = (() => {
       el.innerHTML = `<div class="tip">🤔 ${esc(r.hint || "I couldn't read that. Try a closer, brighter photo with dark pen.")}</div>`;
       return;
     }
+    const verified = r.verification === "sympy";
     const steps = (r.steps || []).map((s, i) => `
-      <li class="${s.ok ? "ok" : "bad"}">
-        <span class="mark">${s.ok ? "✓" : "✗"}</span>
+      <li class="${verified ? (s.ok ? "ok" : "bad") : ""}">
+        <span class="mark">${verified ? (s.ok ? "✓" : "✗") : "·"}</span>
         <div><div class="line">${i + 1}. ${esc(s.text)}</div>${s.comment ? `<div class="comment">${esc(s.comment)}</div>` : ""}</div>
       </li>`).join("");
-    const correct = r.final_answer_correct;
+    const correct = r.final_answer_correct && !r.first_error_step;
+    const verdict = !verified ? "AI feedback · Please check with your teacher"
+      : r.first_error_step ? "Check step " + r.first_error_step
+      : !r.finished ? "Keep going" : "✓ Correct!";
+    const note = !verified ? "No independent maths check available."
+      : !r.finished ? "The variable is not isolated yet."
+      : r.final_answer_correct ? "The final answer satisfies the original equation."
+      : "The final answer does not satisfy the original equation.";
     el.innerHTML = `
-      <div class="verdict ${correct ? "ok" : "bad"}">${correct ? "✓ Correct!" : `Almost! Check step ${r.first_error_step ?? "?"}`}</div>
+      <div class="verdict ${verified ? (correct ? "ok" : "bad") : ""}">${esc(verdict)}</div>
+      <p>${note}</p>
+      ${verified ? "<small>SymPy checked the equations as read. Each tick compares a line with the previous one.</small>" : ""}
       ${r.problem ? `<div style="margin-top:6px;color:var(--text-2)">Problem: <b>${esc(r.problem)}</b></div>` : ""}
       <ul class="steps">${steps}</ul>
       ${r.hint && !correct ? `<div class="tip">💡 <b>Hint:</b> ${esc(r.hint)}</div>` : ""}

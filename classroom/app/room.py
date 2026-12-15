@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from . import config, llm, prompts, safety
+from . import config, llm, prompts, safety, maths, assistant
 from .stats import STATS
 
 router = APIRouter()
@@ -28,6 +28,9 @@ class Classroom:
         self.generation = 0
         self.drafting = False
         self.jobs = []
+        self.workers = 0
+        self.started = self.ended = 0.0
+        self.run_id = 0
         self.published = {}
         self.lock = asyncio.Lock()
 
@@ -37,14 +40,28 @@ class Classroom:
         self.entries[sid] = dict(
             student=("Station " if sid.startswith("station-") else "Student ") + sid[-5:],
             id=secrets.token_hex(12), problem=str(result.get("problem",""))[:300],
-            working=[str(s.get("text",""))[:150] for s in result.get("steps",[])[:8] if isinstance(s,dict)],
+            working=[str(s.get("text",""))[:150] for s in result.get("steps",[])[:12] if isinstance(s,dict)],
             hint=str(result.get("hint",""))[:400])
+        item = self.entries[sid]
+        proof = maths.check(item["problem"], item["working"])
+        item["verified"] = bool(proof)
+        if proof:
+            item["hint"] = proof.hint()
         self.published.pop(sid, None)
 
     def metrics(self):
+        elapsed = (self.ended or time.monotonic()) - self.started if self.jobs else 0
+        waits = [j["wait_s"] for j in self.jobs if "wait_s" in j]
+        durations = sorted(j["seconds"] for j in self.jobs if j["status"] == "done")
+        tokens = sum(j.get("tokens", 0) or 0 for j in self.jobs)
         return {k: sum(j["status"] == k for j in self.jobs)
                 for k in ("waiting", "running", "done", "failed", "cancelled")} | {
-                    "total":len(self.jobs), "active":bool(self.task and not self.task.done())}
+                    "run_id":self.run_id, "total":len(self.jobs), "workers":self.workers if self.jobs else 0,
+                    "elapsed_s":round(elapsed, 2), "tokens":tokens,
+                    "mean_tps":round(tokens / elapsed, 1) if elapsed else 0,
+                    "mean_wait_s":round(sum(waits)/len(waits), 2) if waits else None,
+                    "p95_s":durations[(95*len(durations)-1)//100] if durations else None,
+                    "active":bool(self.task and not self.task.done())}
 
     async def stop(self):
         if self.task and not self.task.done():
@@ -55,7 +72,7 @@ class Classroom:
                 j["status"] = "cancelled"
 
     async def simulate(self, workers):
-        start = time.monotonic()
+        start = self.started
         queue = iter(self.jobs)
         async def worker():
             for job in queue:
@@ -78,7 +95,10 @@ class Classroom:
                                    tokens=usage.get("completion_tokens"))
                 except Exception:
                     job["status"] = "failed"
-        await asyncio.gather(*(worker() for _ in range(workers)))
+        try:
+            await asyncio.gather(*(worker() for _ in range(workers)))
+        finally:
+            self.ended = time.monotonic()
 
 
 room = Classroom()
@@ -119,8 +139,8 @@ async def console():
 
 @admin.get("/state")
 async def state():
-    return dict(entries=[dict(e,shared=s in room.published) for s,e in room.entries.items()],
-                model=config.TUTOR_MODEL,device=config.DEVICE_NAME,live=STATS.snapshot()["online"],
+    return dict(openclaw=assistant.available(), entries=[dict(e,shared=s in room.published) for s,e in room.entries.items()],
+                max_workers=min(29, max(1, config.MAX_TUTOR_GENERATIONS-1)), model=config.TUTOR_MODEL,device=config.DEVICE_NAME,live=STATS.snapshot()["online"],
                 jobs=room.jobs,simulation=room.metrics(),generation=room.generation)
 
 
@@ -156,6 +176,22 @@ async def draft(body: DraftRequest):
         hint=distribution_hint(item["problem"],item["working"])
         if hint:
             return {"text":hint,"checked":True}
+    proofs = [maths.check(item["problem"], item["working"]) for item in evidence]
+    if all(proofs):
+        if body.summary:
+            notes = []
+            for entry, proof in zip(selected.values(), proofs):
+                line = (f"Step {proof.error}: {proof.previous} → {entry['working'][proof.error-1]}"
+                        if proof.error else "All transformations preserve the solution.")
+                verdict = ("Incomplete" if not proof.finished else
+                           "Final answer correct" if proof.correct else "Final answer incorrect")
+                notes.append(f"{entry['student']} — {line}. {verdict}.")
+            text = "SymPy checked the transcribed equations. Confirm the handwriting.\n" + "\n".join(notes)
+        elif len(proofs) == 1:
+            text = proofs[0].hint()
+        else:
+            text = "Compare each equation with the line above it. Can you explain how both sides changed? Substitute your answer into the original equation to check it."
+        return {"text": text, "checked": True, "source": "sympy"}
     room.drafting = True
     instruction = ("Write a private summary for the teacher in under 100 words. Identify recurring maths mistakes only when supported. Quote specific lines of working as evidence and propose a teaching activity. Distinguish transcription uncertainty. No individual names."
                    if body.summary else
@@ -173,6 +209,29 @@ async def draft(body: DraftRequest):
         room.drafting = False
     select(body)
     return {"text":reply.strip()}
+
+
+@admin.post("/teaching-note")
+async def teaching_note(body: Selection):
+    if room.drafting:
+        raise HTTPException(409, "A draft is already in progress.")
+    selected = select(body)
+    proofs = [maths.check(e["problem"], e["working"]) for e in selected.values()]
+    if not all(proofs):
+        raise HTTPException(422, "Select only linear equations checked by SymPy.")
+    if not assistant.available():
+        raise HTTPException(503, "OpenClaw is unavailable. Use Review selected work.")
+    room.drafting = True
+    try:
+        async with room.slots:
+            note = await assistant.teaching_note(len(proofs), sum(bool(p.error) for p in proofs),
+                                                 sum(not p.finished for p in proofs))
+    except Exception as exc:
+        raise HTTPException(503, "OpenClaw is unavailable. Use Review selected work.") from exc
+    finally:
+        room.drafting = False
+    select(body)
+    return {"source": "openclaw", "text": note}
 
 
 @admin.post("/approve")
@@ -219,6 +278,9 @@ async def simulate(body: Run):
         if room.metrics()["active"]:
             raise HTTPException(409,"A run is already in progress.")
         workers = min(body.count,body.workers,max(1,config.MAX_TUTOR_GENERATIONS-1))
+        room.run_id += 1
+        room.workers = workers
+        room.started, room.ended = time.monotonic(), 0.0
         room.jobs = [dict(question=f"{tasks[i//10]} {topics[i%10]}?",status="waiting")
                      for i in range(body.count)]
         room.task = asyncio.create_task(room.simulate(workers))

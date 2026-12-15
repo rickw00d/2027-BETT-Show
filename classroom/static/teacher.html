@@ -23,6 +23,8 @@
 <p>Open the student view and choose <strong>Check my work</strong> to submit a photo or type a solution.</p>
 <a href="/m" target="_blank" rel="noopener">Open student view<span aria-hidden="true"> ↗</span></a></div>
 <button id="analyse" hidden>Review selected work</button>
+<button id="claw" hidden>Ask OpenClaw</button>
+<p id="clawHelp" hidden>Private teaching idea and practice question. Only group counts are used.</p>
 <a id="jump" href="#draft" hidden>Go to feedback</a>
 <div id="analysis" hidden><h3>Private notes for you</h3><pre id="private" aria-live="polite"></pre></div></section>
 <section aria-labelledby="out-title">
@@ -31,14 +33,14 @@
 <label for="draft">Your feedback</label>
 <textarea id="draft" maxlength="1600" placeholder="Write a hint or ask AI to draft one…"></textarea>
 <p class="privacy" id="privacy">Students only receive feedback you approve.</p>
-<div class="row"><button id="share">Approve and share</button><button id="ask">Draft with AI</button></div>
+<div class="row"><button id="share">Approve and share</button><button id="ask">Draft feedback</button></div>
 </section></div>
 <details id="simulator"><summary>Classroom simulation <span id="progress"></span></summary>
 <div id="engine"></div><p>Each simulated student sends one question. Live browsers count separately.</p>
-<div class="row"><label>Simulated students <input id="count" type="number" min="1" max="30" value="28"></label>
-<label>Parallel requests <input id="workers" type="number" min="1" max="29" value="1"></label>
+<div class="row"><label>Simulated students <input id="count" type="number" min="1" max="30" value="30"></label>
+<label>Parallel requests <input id="workers" type="number" min="1" max="29" value="4"></label>
 <button id="run">Run once</button><button id="stop">Stop</button></div>
-<p id="summary"></p><div id="jobs"></div><pre id="detail"></pre></details>
+<p id="summary"></p><p id="timings"></p><div id="jobs"></div><pre id="detail"></pre></details>
 <footer class="bar"><span>MSI EdgeXpert</span><button id="reset">Clear class work</button></footer>
 </main>
 <script src="/static/teacher.js"></script></body></html>

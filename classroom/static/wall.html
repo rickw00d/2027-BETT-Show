@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -50,6 +50,23 @@
   .counters b { display: block; font-family: var(--font); font-size: 2.2rem; color: var(--accent); font-variant-numeric: tabular-nums; }
   .counters span { font-size: 1rem; color: var(--text-2); }
 
+  .run {text-align:left;background:var(--card);padding:1.15rem 1.35rem;border-radius:1rem;border:1px solid #ddd}
+  .run h2{margin:0 0 1rem;font-size:1.48rem;color:var(--accent)}
+  .run div{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.75rem 0;border-top:1px solid #e3e8ed;font-size:1.12rem}
+  .run b{color:var(--accent);font-size:1.38rem;font-variant-numeric:tabular-nums}
+  .run progress{width:100%;height:.8rem;accent-color:#007d80}
+  @media (max-aspect-ratio: 4/3) {
+    html{font-size:clamp(13px,1.55vw,17px)}
+    body{height:auto;min-height:100vh;overflow:auto}
+    main{grid-template-columns:1fr}
+    .center{grid-row:1;min-height:32rem}
+    .join img{max-width:15rem;align-self:center}
+    .legend,header,footer{flex-wrap:wrap;gap:.8rem}
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .kpi .v{font-size:2.5rem}
+    .chart{min-height:18rem}
+    .net{text-align:left}
+  }
   footer { display: flex; justify-content: space-between; align-items: center; padding: 1rem 2.5rem 1.4rem; font-size: 1.1rem; color: var(--text-2); }
   footer b { color: var(--accent); }
   .stale { position: fixed; inset: auto 1rem 1rem auto; background: var(--warn); color: #fff; padding: .4rem .8rem; border-radius: .4rem; font-size: .9rem; display: none; }
@@ -84,28 +101,29 @@
     </div>
     <div class="chart">
       <h3>Last 3 minutes</h3>
-      <div class="legend"><span style="--c:#095474">Tokens / second</span><span style="--c:#00b8c4">Learners connected</span></div>
+      <div class="legend"><span style="--c:#095474">Live tokens/s</span><span style="--c:#b45712">Simulation tokens/s</span><span style="--c:#00b8c4">Learners connected</span></div>
       <canvas id="chart"></canvas>
     </div>
   </div>
 
   <div class="side">
-    <div class="meter"><div class="row">GPU utilisation <b id="gpu">–</b></div><div class="bar"><i id="gpuBar"></i></div></div>
+    <div class="meter" id="gpuTile"><div class="row">GPU utilisation <b id="gpu">–</b></div><div class="bar"><i id="gpuBar"></i></div></div>
     <div class="meter"><div class="row">Unified memory <b id="mem">–</b></div><div class="bar"><i id="memBar"></i></div></div>
-    <div class="meter"><div class="row">Tutor context cache <b id="kv">–</b></div><div class="bar"><i id="kvBar"></i></div></div>
-    <div class="meter"><div class="row">Power draw <b id="power">–</b></div></div>
+    <div class="meter" id="cacheTile"><div class="row">Tutor context cache <b id="kv">–</b></div><div class="bar"><i id="kvBar"></i></div></div>
+    <div class="meter" id="modelTile" hidden><div class="row">Model on GPU <b id="resident">–</b></div></div>
+    <div class="meter" id="powerTile"><div class="row">Power draw <b id="power">–</b></div></div>
     <div class="counters">
-      <div><b id="questions">0</b><span>questions answered</span></div>
+      <div><b id="questions">0</b><span>questions received</span></div>
       <div><b id="graded">0</b><span>pages of work checked</span></div>
-      <div><b id="peak">0</b><span>peak learners today</span></div>
-      <div><b id="tokens">0</b><span>tokens generated</span></div>
+      <div><b id="peak">0</b><span>peak live sessions</span></div>
+      <div><b id="tokens">0</b><span>live tokens</span></div>
     </div>
   </div>
 </main>
 
 <footer>
   <div><b id="models">…</b></div>
-  <div>Private by design · Runs offline · One-time hardware, no per-student fees</div>
+  <div>Live sessions and simulations are counted separately</div>
 </footer>
 <div class="stale" id="stale">Reconnecting…</div>
 
@@ -113,7 +131,18 @@
 <script>
 const $ = id => document.getElementById(id);
 const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? (n / 1e3).toFixed(0) + "k" : String(n);
-const series = []; // {tps, online}
+const run=document.createElement("section");
+run.className="run";
+run.innerHTML=`<h2>Class simulation</h2>
+<progress id="runBar" aria-label="Completed requests" value="0" max="30"></progress>
+<div>Parallel requests <b id="runWorkers">–</b></div>
+<div>Elapsed <b id="runTime">–</b></div>
+<div>Mean queue time <b id="runWait">–</b></div>
+<div>Request p95 <b id="runP95">–</b></div>
+<div>Mean tokens/s <b id="runTps">–</b></div>`;
+document.querySelector(".join").append(run);
+const series = [];
+let lastRun;
 const MAX_POINTS = 180;
 
 fetch("/api/info").then(r => r.json()).then(i => {
@@ -122,6 +151,7 @@ fetch("/api/info").then(r => r.json()).then(i => {
   if(["localhost","127.0.0.1","[::1]"].includes(new URL(i.public_url).hostname)){
     document.querySelector(".join").innerHTML='<div class="big">Local rehearsal</div><div class="tip">Open /m on this computer. Simulated requests are counted separately from live activity.</div>';
   }
+  document.querySelector(".join").append(run);
   $("models").textContent = `Tutor: ${i.tutor_model.split("/").pop()} · Handwriting: ${i.grader_model.split("/").pop()}`;
 });
 
@@ -136,6 +166,13 @@ async function tick() {
     $("tps").textContent = Math.round(s.tokens_per_second);
     $("pertps").textContent = s.queued;
     const m=s.simulation;
+    $("runBar").max=m.total||30;
+    $("runBar").value=m.done;
+    $("runWorkers").textContent=m.workers||"–";
+    $("runTime").textContent=m.total?m.elapsed_s+" s":"–";
+    $("runWait").textContent=m.mean_wait_s!=null?m.mean_wait_s+" s":"–";
+    $("runP95").textContent=m.p95_s!=null?m.p95_s+" s":"–";
+    $("runTps").textContent=m.total?m.mean_tps:"–";
     $("sim").textContent=m.total+" simulated / "+m.done+" complete";
     $("simstate").textContent=m.running+" in progress · "+m.waiting+" waiting · "+m.failed+" failed · "+m.cancelled+" cancelled";
     $("questions").textContent = fmt(s.questions);
@@ -143,14 +180,23 @@ async function tick() {
     $("peak").textContent = s.peak_online;
     $("tokens").textContent = fmt(s.tokens_total);
     const hw = s.hw || {};
-    $("gpu").textContent = hw.gpu_util != null ? hw.gpu_util + "%" : "–"; setBar("gpuBar", hw.gpu_util);
+    $("cacheTile").hidden=hw.kv_tutor_pct==null;
+    $("modelTile").hidden=hw.model_loaded==null;
+    $("resident").textContent=hw.model_loaded?hw.model_gpu_gb+" GB":"Unloaded";
+    $("powerTile").hidden=hw.power_w==null;
+    $("gpuBar").parentElement.hidden=hw.gpu_util==null;
+    $("gpu").textContent = hw.gpu_util != null ? hw.gpu_util + "%" : "N/A"; setBar("gpuBar", hw.gpu_util);
     if (hw.mem_used_gb != null) {
       $("mem").textContent = `${hw.mem_used_gb} / ${hw.mem_total_gb} GB`;
       setBar("memBar", hw.mem_used_gb / hw.mem_total_gb * 100);
     }
     $("kv").textContent = hw.kv_tutor_pct != null ? hw.kv_tutor_pct + "%" : "–"; setBar("kvBar", hw.kv_tutor_pct);
     $("power").textContent = hw.power_w != null ? Math.round(hw.power_w) + " W" : "–";
-    series.push({ tps: s.tokens_per_second, online: s.online });
+    const now=performance.now();
+    const delta=lastRun && m.run_id===lastRun.id ? m.tokens-lastRun.tokens : 0;
+    const simTps=delta>0 ? delta*1000/Math.max(1,now-lastRun.at) : 0;
+    lastRun={at:now,tokens:m.tokens,id:m.run_id};
+    series.push({ tps: s.tokens_per_second, simTps, online: s.online });
     if (series.length > MAX_POINTS) series.shift();
     draw();
   } catch (e) {
@@ -165,7 +211,7 @@ function draw() {
   const g = c.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
   const pad = { l: rem * 3.5, r: rem * 3.5, t: 10, b: 10 };
-  const maxT = Math.max(50, ...series.map(p => p.tps)) * 1.15;
+  const maxT = Math.max(50, ...series.map(p => Math.max(p.tps,p.simTps))) * 1.15;
   const maxO = Math.max(10, ...series.map(p => p.online)) * 1.15;
   const x = i => pad.l + (w - pad.l - pad.r) * (i / (MAX_POINTS - 1));
   const y = (v, m) => h - pad.b - (h - pad.t - pad.b) * (v / m);
@@ -188,6 +234,7 @@ function draw() {
     }
   };
   line("tps", maxT, "#095474", "rgba(17,129,174,.12)");
+  line("simTps", maxT, "#b45712");
   line("online", maxO, "#00b8c4");
 }
 

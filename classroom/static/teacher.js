@@ -25,6 +25,10 @@ function buttons(){
  $("analysis").hidden=!$("private").textContent;
  $("ask").disabled=busy||!n;
  $("analyse").disabled=busy||!n;
+ $("claw").hidden=$("clawHelp").hidden=!n;
+ const supported=state?.entries.filter(e=>ids().includes(e.id)).every(e=>e.verified);
+ $("claw").disabled=busy||!n||!state?.openclaw||!supported;
+ $("clawHelp").textContent=!state?.openclaw?"OpenClaw is unavailable. Use Review selected work.":!supported?"Select only linear equations checked by SymPy to use OpenClaw.":"Private teaching idea and practice question. Only group counts are used.";
  $("draft").disabled=busy||!n;
  $("share").disabled=!!sent||busy||!n||!$("draft").value.trim();
  $("run").disabled=!!state?.simulation.active;
@@ -32,6 +36,9 @@ function buttons(){
 }
 function render(){
  const s=state, m=s.simulation;
+ $("workers").max=s.max_workers;
+ if(+$("workers").value>s.max_workers)$("workers").value=s.max_workers;
+ $("timings").textContent=m.total ? [m.workers+" workers", m.elapsed_s+" s elapsed", "Mean wait "+(m.mean_wait_s ?? "–")+" s", "Request p95 "+(m.p95_s ?? "–")+" s", m.mean_tps+" tokens/s on average"].join(" · ") : "";
  $("engine").textContent=s.device+" · Model: "+s.model;
  $("live").textContent=s.live+" live browser session"+(s.live===1?"":"s");
  $("progress").textContent=m.total?m.done+" of "+m.total+" complete":"";
@@ -46,7 +53,7 @@ function render(){
      const label=document.createElement("label"),check=document.createElement("input"),work=document.createElement("pre");
      check.type="checkbox";check.value=e.id;check.checked=prev.includes(e.id);
      check.onchange=()=>{$("draft").value="";$("private").textContent="";report("");buttons()};
-     work.textContent=[e.problem,...e.working,e.hint?"AI suggestion: "+e.hint:""].join("\n");
+     work.textContent=[e.problem,...e.working,e.hint?(e.verified?"SymPy check: ":"AI suggestion (unverified): ")+e.hint:""].join("\n");
      label.append(check," "+e.student);
      if(e.shared){
        const badge=document.createElement("span");
@@ -76,22 +83,23 @@ async function poll(){
  finally{setTimeout(poll,1300)}
 }
 $("draft").oninput=()=>{report("");buttons()};
-async function review(share,summary=false){
+async function review(share,summary=false,claw=false){
  const selected=ids(), body={ids:selected};
  const draftKey=feedbackKey(),names=recipients();
  if(share)body.text=$("draft").value;
- if(summary)body.summary=true;
- busy=true;buttons();report(share?"Sharing…":"Drafting locally…");
+ if(summary&&!claw)body.summary=true;
+ busy=true;buttons();report(share?"Sharing…":claw?"OpenClaw is preparing a private teaching idea…":"Drafting locally…");
  try{
-  const r=await api(share?"approve":"draft",body);
+  const r=await api(share?"approve":claw?"teaching-note":"draft",body);
   if(share){sentKey=draftKey;report("Feedback shared with "+names+".")}
   else if(JSON.stringify(selected)===JSON.stringify(ids())){
-    if(summary){$("private").textContent=r.text;report("Teacher only. This analysis stays private.")}
-    else{$("draft").value=r.text;report(r.checked?"Rule-based distribution hint. Review before sharing.":"Private AI draft. Review before sharing.")}
+    if(summary){$("private").textContent=claw?"OpenClaw · Check before use\n"+r.text:r.text;report("Teacher only. This analysis stays private.")}
+    else{$("draft").value=r.text;report(r.source==="sympy"?"SymPy checked the equations. Review the transcription before sharing.":r.checked?"Rule-based distribution hint. Review before sharing.":"Private AI draft. Review before sharing.")}
   }else report("Selection changed. Request a new draft.");
  }catch(e){report(e.message)}
  finally{busy=false;buttons()}
 }
+$("claw").onclick=()=>review(false,true,true);
 $("ask").onclick=()=>review(false);
 $("analyse").onclick=()=>review(false,true);
 $("share").onclick=()=>review(true);

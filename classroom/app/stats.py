@@ -90,7 +90,12 @@ async def _nvidia_smi() -> dict:
         "--format=csv,noheader,nounits",
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
     )
-    out, _ = await proc.communicate()
+    try:
+        out, _ = await asyncio.wait_for(proc.communicate(), timeout=2)
+    finally:
+        if proc.returncode is None:
+            proc.kill()
+            await proc.wait()
     parts = [p.strip() for p in out.decode().splitlines()[0].split(",")] if out else []
 
     def num(i):
@@ -112,7 +117,7 @@ def _meminfo() -> dict:
     total, avail = info.get("MemTotal"), info.get("MemAvailable")
     if not total or avail is None:
         return {}
-    return {"mem_total_gb": round(total / 1e6, 1), "mem_used_gb": round((total - avail) / 1e6, 1)}
+    return {"mem_total_gb": round(total * 1024 / 1e9, 1), "mem_used_gb": round((total - avail) * 1024 / 1e9, 1)}
 
 
 async def _kv_usage(base_url: str) -> float | None:
@@ -125,6 +130,21 @@ async def _kv_usage(base_url: str) -> float | None:
         return None
 
 
+async def model_memory():
+    """Ollama residency is distinct from GPU utilisation."""
+    root = config.TUTOR_BASE_URL.rsplit("/v1", 1)[0]
+    if root not in ("http://127.0.0.1:11434", "http://localhost:11434"):
+        return {}
+    try:
+        data = (await llm.client().get(root + "/api/ps", timeout=2)).json()
+        model = next((m for m in data["models"] if m["name"] == config.TUTOR_MODEL), None)
+        if model is None:
+            return {"model_loaded": False}
+        return {"model_loaded": True, "model_gpu_gb": round(model["size_vram"]/1e9, 1)}
+    except Exception:
+        return {}
+
+
 async def hardware_loop() -> None:
     while True:
         hw: dict = {}
@@ -133,7 +153,9 @@ async def hardware_loop() -> None:
         except Exception:
             pass
         hw.update(_meminfo())
-        hw["kv_tutor_pct"] = await _kv_usage(config.TUTOR_BASE_URL)
+        hw.update(await model_memory())
+        if "model_loaded" not in hw:
+            hw["kv_tutor_pct"] = await _kv_usage(config.TUTOR_BASE_URL)
         if config.GRADER_BASE_URL != config.TUTOR_BASE_URL:
             hw["kv_grader_pct"] = await _kv_usage(config.GRADER_BASE_URL)
         STATS.hw = hw

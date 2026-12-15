@@ -4,7 +4,7 @@ Windows 筆電已安裝 Python 3.11、requirements.txt 套件、Ollama 和 qwen2
 
 1. 開啟 http://127.0.0.1:8000/teacher，按 Student。用兩個獨立分頁測試，避免複製現有分頁的識別碼。
 2. 在 Check my work 展開 Type your work，逐行輸入 2(x + 3) = 14、2x + 3 = 14、2x = 11。按 Submit to teacher。拍照時先勾選教師審核，否則只做自我練習。
-3. 老師勾選作業。Review selected work 產生僅供教師參考的分析，Draft with AI 產生可編輯的回饋。按 Approve and share 後才會送到所選學生。現階段由本機模型直接推論，未串接 OpenClaw。
+3. 老師勾選作業。Review selected work 產生僅供教師參考的分析，Draft feedback 產生可編輯的回饋。按 Approve and share 後才會送到所選學生。Ask OpenClaw 另提供教師私密教學建議。
 4. Run once 每個模擬學生發送一題，點座位看回答。筆電預設一次只送一筆，模擬與真人統計分開。Stop 可取消尚未完成的工作。/wall 顯示公開統計。
 5. Clear class work 清除伺服器暫存的作業、回饋與模擬結果。學生裝置仍須關閉分頁清除本地對話與預覽。展台換人請重設相機。伺服器未提供帳號管理，不適合正式學生資料。
 
@@ -12,4 +12,18 @@ Windows 筆電已安裝 Python 3.11、requirements.txt 套件、Ollama 和 qwen2
 
 單份作業符合 a(x+b)=c 展開後常數漏乘的指定格式時，採用規則式提示並在教師頁標示。其他題型和多份作業分析仍需老師核對。
 
-EdgeXpert 部署需改用實機模型位址與區域網路可達的 PUBLIC_URL，攝影機若在遠端 PC 需 HTTPS。尚未完成 GB10、多機及斷網驗證。
+EdgeXpert 部署需改用實機模型位址與區域網路可達的 PUBLIC_URL，攝影機若在遠端 PC 需 HTTPS。GB10 本機結果見開發紀錄，多機及斷網待驗證。
+
+### EdgeXpert 本機版
+
+本機使用 http://127.0.0.1:8001/station、/teacher、/m 和 /wall。更新後重新整理已開啟的頁面。若 YOLO26 再次占用攝影機，先確認使用者服務為 yolo-demo.service，再執行 systemctl --user stop yolo-demo.service，按 Retry camera。展示結束後先關閉攝影機分頁，再按需執行 systemctl --user start yolo-demo.service。
+
+照片由本機視覺模型轉錄，SymPy 獨立驗算單一變數、唯一解的一次方程式。支援括號、整數、分數和小數。每行與上一行比較，最後再代回原式。輸入題目後請逐行寫完整等式。若出現 No independent maths check available，請老師人工複核。手動輸入時首行當作題目，後續從第 1 步計算。教師按 Review selected work 查看私密分析，再按 Draft feedback，核對收件人與文字後才按 Approve and share。
+
+### P0 展示順序
+
+1. 從 Ubuntu 應用程式選單或桌面開啟 BETT Classroom。啟動器檢查 Ollama 和模型，若 8001 已有教室服務便沿用。需要時開啟 Camera 或 Class display。
+2. 以 Student view 輸入匿名方程式並送審。在教師頁勾選經 SymPy 驗算的作業，選 Review selected work 查看出錯步驟。Ask OpenClaw 以三個匿名數量產生私密活動與練習題，不會自動帶入 Your feedback。請先核對內容，確定收件人再按 Approve and share。若助理無法使用，仍可手動編寫。
+3. 展開 Classroom simulation，使用 30 位模擬學生、4 個並行請求，按 Run once。兩台真人加入時可改 28。若同時展示拍照，建議先改為 1 個並行請求。按座位查看模擬答案。Stop 會取消未完成請求。
+4. Class display 顯示真人及模擬的分開統計。模擬圖線採兩次更新間完成的輸出 token 增量，會隨請求完成呈現波動。平均等待只計已開始的任務。Request p95 排除前端排隊。Model on GPU 是 Ollama 記憶體用量。GPU utilisation 為 nvidia-smi 讀值，N/A 代表未取得。
+5. 每輪結束後確認可清除資料再使用 Clear class work。若重開機後 YOLO26 自動啟動，依前節暫停該服務。捷徑不會自行停止其他展示。
