@@ -1,4 +1,7 @@
 # 2027-BETT-Show
+
+跨電腦開發請先看 [交接說明](HANDOVER.md)。另見 [開發規範](AGENTS.md)、[專案背景](PROJECT_CONTEXT.md)、[實測紀錄](DEVELOPMENT_STATUS.md) 與 [展前排程](ROADMAP.md)。
+
 ## EdgeXpert 開發接手
 
 在 EdgeXpert 主機上使用 Python 3.11、venv 和已啟動的 Ollama。先在可連網時下載模型與套件。
