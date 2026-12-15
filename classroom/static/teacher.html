@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teacher workspace | MSI EdgeXpert</title>
+<link rel="stylesheet" href="/static/teacher.css">
+<link rel="stylesheet" href="/static/workspace.css"></head>
+<body>
+<header><div class="wrap bar">
+<div class="name"><img src="/static/msi.png" alt="MSI" width="30" height="48">EdgeXpert</div>
+<nav aria-label="Classroom screens">
+<a href="/m" target="_blank" rel="noopener">Student view</a>
+<a href="/station" target="_blank" rel="noopener">Camera</a>
+<a href="/wall" target="_blank" rel="noopener">Class display</a></nav>
+</div></header>
+<main class="wrap">
+<div class="bar intro"><div><h1>Teacher workspace</h1><p>AI helps you review work. You decide what to share.</p></div><span id="live"></span></div>
+<div id="status" role="status"></div>
+<div class="grid">
+<section aria-labelledby="in-title">
+<h2 id="in-title">Student work</h2>
+<div id="entries"></div>
+<div id="empty" hidden><img src="/static/workbook.png" alt="">
+<h3>Waiting for work</h3>
+<p>Open the student view and choose <strong>Check my work</strong> to submit a photo or type a solution.</p>
+<a href="/m" target="_blank" rel="noopener">Open student view<span aria-hidden="true"> ↗</span></a></div>
+<button id="analyse" hidden>Review selected work</button>
+<a id="jump" href="#draft" hidden>Go to feedback</a>
+<div id="analysis" hidden><h3>Private notes for you</h3><pre id="private" aria-live="polite"></pre></div></section>
+<section aria-labelledby="out-title">
+<h2 id="out-title">Feedback and practice</h2>
+<div id="who">Select work to review.</div>
+<label for="draft">Your feedback</label>
+<textarea id="draft" maxlength="1600" placeholder="Write a hint or ask AI to draft one…"></textarea>
+<p class="privacy" id="privacy">Students only receive feedback you approve.</p>
+<div class="row"><button id="share">Approve and share</button><button id="ask">Draft with AI</button></div>
+</section></div>
+<details id="simulator"><summary>Classroom simulation <span id="progress"></span></summary>
+<div id="engine"></div><p>Each simulated student sends one question. Live browsers count separately.</p>
+<div class="row"><label>Simulated students <input id="count" type="number" min="1" max="30" value="28"></label>
+<label>Parallel requests <input id="workers" type="number" min="1" max="29" value="1"></label>
+<button id="run">Run once</button><button id="stop">Stop</button></div>
+<p id="summary"></p><div id="jobs"></div><pre id="detail"></pre></details>
+<footer class="bar"><span>MSI EdgeXpert</span><button id="reset">Clear class work</button></footer>
+</main>
+<script src="/static/teacher.js"></script></body></html>

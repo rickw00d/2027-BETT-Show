@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f8fd">
+<title>Student workspace | MSI EdgeXpert</title>
+<link rel="stylesheet" href="/static/common.css">
+<link rel="stylesheet" href="/static/student.css">
+<link rel="stylesheet" href="/static/workspace.css">
+</head>
+<body>
+<header><div class="wrap">
+  <div class="name"><img src="/static/msi.png" alt="MSI" width="30" height="48">EdgeXpert</div>
+  <div class="tabs" role="tablist" aria-label="Learning activities">
+    <button role="tab" id="askTab" aria-selected="true" aria-controls="tutor" data-tab="tutor">Ask the tutor</button>
+    <button role="tab" id="workTab" aria-selected="false" aria-controls="grade" data-tab="grade" tabindex="-1">Check my work</button>
+  </div>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <h1>Student workspace</h1>
+    <div class="settings">
+      <label>School level
+      <select id="level" aria-label="Level">
+        <option value="primary">Primary (7–11)</option>
+        <option value="secondary" selected>Secondary (11–16)</option>
+        <option value="sixth">Sixth form (16–18)</option>
+      </select></label>
+      <label>Reply language<select id="lang" aria-label="Language">
+        <option value="en">English</option><option value="es">Español</option><option value="fr">Français</option>
+        <option value="de">Deutsch</option><option value="pt">Português</option><option value="ar">العربية</option>
+        <option value="hi">हिन्दी</option><option value="ja">日本語</option><option value="zh-TW">繁體中文</option>
+      </select></label>
+    </div>
+  </div>
+  <aside id="inbox" hidden role="status"></aside>
+  <section id="tutor" class="panel active" role="tabpanel" aria-labelledby="askTab">
+    <div id="chat" role="log" aria-label="Tutor conversation">
+      <div id="welcome">
+        <div>
+          <h2>What would you like to learn?</h2>
+          <p>Ask a question or choose an example for a hint from your AI tutor.</p>
+          <div class="chips">
+            <button>How do I solve 3x + 7 = 22?</button>
+            <button>Why is the sky blue?</button>
+            <button>Help me plan a climate essay</button>
+            <button>How do plants make food?</button>
+          </div>
+        </div>
+        <img src="/static/student-globe.png" alt="">
+      </div>
+    </div>
+    <form id="ask">
+      <textarea id="q" rows="1" maxlength="600" placeholder="Ask a question…" aria-label="Your question"></textarea>
+      <button class="btn" id="send" type="submit">Send</button>
+    </form>
+    <p class="help">AI can make mistakes. Check anything you’re unsure about with your teacher.</p>
+  </section>
+  <section id="grade" role="tabpanel" aria-labelledby="workTab">
+    <div class="panel">
+      <h2>Check your maths</h2>
+      <p>Show the question and each step on a separate line. Leave out names and faces.</p>
+      <label class="choice"><input type="checkbox" id="reviewMode">Ask my teacher to review my work instead of the AI tutor.</label>
+      <label class="camera-btn"><span id="photoAction">Choose a photo for an AI check</span>
+        <input id="photo" type="file" accept="image/*" aria-labelledby="photoAction">
+      </label>
+      <details><summary>Type your work for teacher review</summary>
+        <label for="work">Question and working</label>
+        <textarea id="work" rows="5" maxlength="500" placeholder="2(x + 3) = 14&#10;2x + 3 = 14&#10;2x = 11"></textarea>
+        <button class="btn" id="submitWork">Submit to teacher</button>
+      </details>
+      <p class="help">The classroom computer processes your photo in memory. For teacher review, it sends the text and AI suggestions to your teacher.</p>
+    </div>
+    <div class="panel" id="feedback">
+      <h2>My results</h2>
+      <img id="preview" alt="Your working">
+      <div id="result" role="status"></div>
+      <div id="waiting"><img src="/static/workbook.png" alt="">
+        <h3>Ready when you are</h3>
+        <p>Your AI check or submission confirmation will appear here. Look for your teacher’s feedback at the top of the page.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="/static/common.js"></script>
+<script src="/static/inbox.js" defer></script>
+<script>
+const sid = Edge.sessionId();
+Edge.startHeartbeat(sid);
+const history = [];
+const chat = document.getElementById("chat");
+const q = document.getElementById("q");
+const send = document.getElementById("send");
+
+const tabs = Array.from(document.querySelectorAll(".tabs button"));
+tabs.forEach((b,index)=>{
+  b.onclick=()=>{
+    tabs.forEach(x=>{x.setAttribute("aria-selected",String(x===b));x.tabIndex=x===b?0:-1});
+    document.querySelectorAll("main section").forEach(s=>s.classList.toggle("active",s.id===b.dataset.tab));
+  };
+  b.onkeydown=e=>{
+    const i=({ArrowLeft:1-index,ArrowRight:1-index,Home:0,End:1})[e.key];
+    if(i===undefined)return;
+    e.preventDefault();tabs[i].focus();tabs[i].click();
+  };
+});
+const mode=document.getElementById("reviewMode");
+mode.onchange=()=>document.getElementById("photoAction").textContent=mode.checked?"Choose a photo to send to my teacher":"Choose a photo for an AI check";
+
+document.querySelectorAll(".chips button").forEach(b => b.onclick = () => { q.value = b.textContent; ask(); });
+q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); } });
+q.addEventListener("input", () => { q.style.height = "auto"; q.style.height = q.scrollHeight + "px"; });
+document.getElementById("ask").onsubmit = e => { e.preventDefault(); ask(); };
+
+function bubble(cls, html) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls; d.innerHTML = html;
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+  return d;
+}
+
+async function ask() {
+  const text = q.value.trim();
+  if (!text || send.disabled) return;
+  q.value = ""; q.style.height = "auto";
+  document.getElementById("welcome").hidden=true;
+  bubble("user", Edge.esc(text));
+  history.push({ role: "user", content: text });
+  send.disabled = true;
+
+  const bot = bubble("bot", '<span class="spinner"></span>');
+  let answer = "";
+  const render = (meta = "") => { bot.innerHTML = Edge.md(answer) + meta; chat.scrollTop = chat.scrollHeight; };
+  try {
+    await Edge.streamPost("/api/tutor", {
+      session_id: sid, messages: history.slice(-12),
+      level: document.getElementById("level").value, lang: document.getElementById("lang").value,
+    }, (ev, data) => {
+      if (ev === "queued") bot.innerHTML = `<span class="spinner"></span> <span class="meta">Lots of learners right now: you're in the queue…</span>`;
+      else if (ev === "thinking" && !answer) bot.innerHTML = `<span class="spinner"></span> <span class="meta">Thinking…</span>`;
+      else if (ev === "token") { answer += data.text; render(); }
+      else if (ev === "replace") { answer = data.text; render(); }
+      else if (ev === "done") render('<div class="meta">AI tutor</div>');
+      else if (ev === "error") { answer = data.message; render(); }
+    });
+  } catch (e) {
+    answer = "Sorry, I couldn't reach the tutor. " + e.message; render();
+  }
+  if (answer) history.push({ role: "assistant", content: answer });
+  send.disabled = false; if(document.getElementById("tutor").classList.contains("active")) q.focus({preventScroll:true});
+}
+
+document.getElementById("photo").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const result = document.getElementById("result");
+  const preview = document.getElementById("preview");
+  mode.disabled=e.target.disabled=document.getElementById("submitWork").disabled=true;
+  if(preview.src)URL.revokeObjectURL(preview.src);
+  preview.src = URL.createObjectURL(file); preview.style.display = "block";
+  result.innerHTML = '<span class="spinner"></span> Checking each step…';
+  try {
+    const img = await Edge.fileToDataURL(file);
+    Edge.renderGrade(result, await Edge.grade(img, document.getElementById("lang").value, sid));
+  } catch (err) {
+    result.innerHTML = `<div class="tip">Couldn't check that photo: ${Edge.esc(err.message)}</div>`;
+  }
+  mode.disabled=e.target.disabled=document.getElementById("submitWork").disabled=false;
+  result.scrollIntoView({block:"nearest"});
+  e.target.value = "";
+};
+</script>
+</body>
+</html>

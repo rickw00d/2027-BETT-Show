@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+!.env.ollama.example
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+node_modules/
+reports/
+outputs/
+.bett/
+.claude/
+*.pem
+*.key

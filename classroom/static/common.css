@@ -1,0 +1,58 @@
+/* EdgeXpert「明亮科技藍」配色(MSI CI)。展場離線：只用系統字型，不載入外部資源。 */
+:root {
+  --bg: #ffffff;
+  --card: #fafafa;
+  --line: #1181ae;      /* 亮藍：線條、外框 */
+  --accent: #095474;    /* 深藍：重點、實心按鈕 */
+  --accent-sm: #0e739c; /* 科技藍：小字強調 */
+  --tint: #e6f3f8;      /* 極淺藍：提示框 */
+  --text: #222222;
+  --text-2: #333333;
+  --muted: #595959;
+  --border: #cccccc;
+  --ok: #2bb673;
+  --warn: #f76707;
+  --bad: #c92a2a;
+  --font: "Century Gothic", "Microsoft JhengHei", "Noto Sans TC", Arial, sans-serif;
+  --body: Calibri, "Microsoft JhengHei", "Noto Sans TC", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+/* 任何設了 display 的元素，加上 hidden 屬性時仍必須隱藏(否則遮罩會一直蓋在畫面上) */
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--body); }
+h1, h2, h3, .brand { font-family: var(--font); }
+button { font: inherit; cursor: pointer; }
+
+.brand { font-weight: 700; color: var(--accent); letter-spacing: .02em; }
+.brand small { display: block; font-size: .7em; font-weight: 400; color: var(--accent-sm); letter-spacing: .12em; text-transform: uppercase; }
+
+.btn { border: 0; border-radius: 10px; padding: 12px 18px; background: var(--accent); color: #fff; font-weight: 700; }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.ghost { background: #fff; color: var(--accent); border: 1.5px solid var(--line); }
+
+.card { background: var(--card); border: 1px solid #ececec; border-top: 4px solid var(--line); border-radius: 10px; padding: 16px; }
+.tip { background: var(--tint); border-left: 4px solid var(--line); padding: 10px 14px; border-radius: 6px; color: var(--text); }
+.offline-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--accent-sm);
+  border: 1.5px solid var(--line); border-radius: 999px; padding: 3px 10px; background: #fff; }
+.offline-badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+
+/* 批改結果 */
+.steps { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
+.steps li { display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: start; background: #fff;
+  border: 1.5px solid var(--border); border-radius: 8px; padding: 10px; }
+.steps li.ok { border-color: var(--ok); }
+.steps li.bad { border-color: var(--bad); background: #fff5f5; }
+.steps .mark { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; }
+.steps li.ok .mark { background: var(--ok); }
+.steps li.bad .mark { background: var(--bad); }
+.steps .line { font-family: Consolas, "Courier New", monospace; font-size: 1.05em; color: var(--text); }
+.steps .comment { color: var(--text-2); font-size: .92em; margin-top: 2px; }
+.verdict { font-family: var(--font); font-weight: 700; font-size: 1.3em; }
+.verdict.ok { color: #1b7a4b; }
+.verdict.bad { color: var(--bad); }
+
+.spinner { width: 22px; height: 22px; border: 3px solid var(--tint); border-top-color: var(--line); border-radius: 50%;
+  animation: spin .8s linear infinite; display: inline-block; vertical-align: middle; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }

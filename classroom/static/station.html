@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handwriting Check Station</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+  body { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; font-size: 20px; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 18px 32px; border-bottom: 3px solid var(--line); }
+  header .brand { font-size: 30px; }
+  .wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; padding: 28px 32px; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; padding: 16px; } }
+  .cam { position: relative; border: 2px solid var(--line); border-radius: 14px; overflow: hidden; background: #000; aspect-ratio: 4/3; }
+  .cam video, .cam img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .cam .overlay { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 28px;
+    background: rgba(9,84,116,.55); font-family: var(--font); }
+  .controls { display: flex; gap: 12px; margin-top: 16px; align-items: center; flex-wrap: wrap; }
+  .controls .btn { font-size: 22px; padding: 16px 28px; }
+  .controls select { font: inherit; padding: 12px; border-radius: 10px; border: 1.5px solid var(--border); }
+  #result { font-size: 22px; }
+  .how ol { margin: 8px 0 0; padding-left: 26px; line-height: 1.6; }
+  #tuner { margin-top: 14px; font-size: 15px; display: grid; gap: 8px; }
+  #tuner[hidden] { display: none; }
+  #tuner label { display: grid; grid-template-columns: 170px 1fr 60px; gap: 10px; align-items: center; color: var(--text-2); }
+  #tuner select { font: inherit; padding: 4px; }
+  #tuner .btn { font-size: 14px; padding: 6px 12px; margin-right: 8px; }
+  kbd { border: 1px solid var(--border); border-radius: 4px; padding: 0 6px; background: #fff; font-size: .8em; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Write it. Snap it. Fix it.<small>Handwriting check · MSI EdgeXpert</small></div>
+  <span class="offline-badge" style="font-size:16px">Network cable unplugged · 100% on-device</span>
+</header>
+<div class="wrap">
+  <div>
+    <div class="cam">
+      <video id="video" autoplay playsinline muted></video>
+      <img id="frozen" alt="Captured working" hidden>
+      <div class="overlay" id="overlay" hidden></div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="snap">📸 Check my work</button>
+      <button class="btn ghost" id="again" hidden>↺ Try another</button>
+      <select id="lang" aria-label="Feedback language">
+        <option value="en">English</option><option value="es">Español</option><option value="fr">Français</option>
+        <option value="de">Deutsch</option><option value="ar">العربية</option><option value="zh-TW">繁體中文</option>
+      </select>
+      <select id="camera" aria-label="Camera"></select>
+      <button class="btn ghost" id="tunerBtn" type="button">⚙ Camera</button>
+    </div>
+    <!-- 自動白平衡/對比：數值由 JS 依畫面即時更新，預覽與送出的照片共用 -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <filter id="cc" color-interpolation-filters="sRGB">
+        <feColorMatrix id="ccMatrix" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/>
+      </filter>
+    </svg>
+    <div style="font-size:14px;color:var(--muted);margin-top:8px">Press <kbd>Space</kbd> to check · <kbd>R</kbd> to reset · <kbd>D</kbd> camera tuning. Photos are never saved.</div>
+    <div id="tuner" class="card" hidden></div>
+  </div>
+  <div>
+    <div class="card how" id="how">
+      <h2 style="margin:0;color:var(--accent)">Try it!</h2>
+      <ol>
+        <li>Pick a card, e.g. <b>Solve 2(x + 3) = 14</b></li>
+        <li>Write your working, one step per line</li>
+        <li>Put the paper under the camera and press <b>Check my work</b></li>
+      </ol>
+      <div class="tip" style="margin-top:12px">Make a deliberate mistake: Edge finds the exact step and gives a hint, not the answer.</div>
+    </div>
+    <label><input type="checkbox" id="reviewMode"> Submit for teacher review</label>
+    <aside id="inbox" hidden role="status"></aside>
+    <div id="result" style="margin-top:20px"></div>
+  </div>
+</div>
+
+<script src="/static/common.js"></script>
+<script src="/static/inbox.js" defer></script>
+<script>let sid = "station-" + Edge.sessionId();</script>
+<script>
+const video = document.getElementById("video"), frozen = document.getElementById("frozen");
+const overlay = document.getElementById("overlay"), result = document.getElementById("result");
+const snap = document.getElementById("snap"), again = document.getElementById("again");
+const camSel = document.getElementById("camera");
+let stream = null, busy = false;
+
+// ---- 攝影機設定(存在本機瀏覽器，展場換光線時可重調) ----
+const CAM_KEY = "edge_station_cam";
+const loadCam = () => { try { return JSON.parse(localStorage.getItem(CAM_KEY)) || {}; } catch (_) { return {}; } };
+const saveCam = c => { try { localStorage.setItem(CAM_KEY, JSON.stringify(c)); } catch (_) {} };
+let camCfg = loadCam();   // { deviceId, res, controls: {brightness: n, ...} }
+const SKIP_LABEL = /virtual|obs|\bIR\b|infrared/i;   // 虛擬攝影機、Windows Hello 紅外線鏡頭不適合拍作業
+const RES = { "720": [1280, 720], "1080": [1920, 1080], "native": null };
+const CONTROLS = ["brightness", "contrast", "saturation", "sharpness", "colorTemperature", "exposureCompensation"];
+
+async function startCamera(deviceId = camCfg.deviceId) {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  overlay.hidden = true;
+  try {
+    // 先取得權限，才拿得到裝置名稱
+    if (!deviceId) {
+      const tmp = await navigator.mediaDevices.getUserMedia({ video: true });
+      tmp.getTracks().forEach(t => t.stop());
+      const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+      deviceId = (cams.find(d => !SKIP_LABEL.test(d.label)) || cams[0])?.deviceId;
+    }
+    const res = RES[camCfg.res || "native"];
+    const video_c = { deviceId: deviceId ? { exact: deviceId } : undefined };
+    if (res) { video_c.width = { ideal: res[0] }; video_c.height = { ideal: res[1] }; }
+    stream = await navigator.mediaDevices.getUserMedia({ video: video_c });
+    video.srcObject = stream;
+    const track = stream.getVideoTracks()[0];
+    const current = track.getSettings().deviceId;
+    camCfg.deviceId = current; saveCam(camCfg);
+
+    const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+    camSel.innerHTML = devices.map((d, i) => `<option value="${d.deviceId}" ${d.deviceId === current ? "selected" : ""}>${Edge.esc(d.label || "Camera " + (i + 1))}</option>`).join("");
+    await applySaved(track);
+    buildTuner(track);
+  } catch (e) {
+    overlay.hidden = false;
+    overlay.textContent = "Camera unavailable: open this page on localhost or HTTPS, and allow camera access. (" + e.name + ")";
+  }
+}
+camSel.onchange = () => { camCfg = { deviceId: camSel.value, res: camCfg.res }; saveCam(camCfg); startCamera(camSel.value); };
+
+async function applySaved(track) {
+  const caps = track.getCapabilities ? track.getCapabilities() : {};
+  const adv = {};
+  for (const [k, v] of Object.entries(camCfg.controls || {})) if (k in caps) adv[k] = v;
+  if (adv.colorTemperature != null && "whiteBalanceMode" in caps) adv.whiteBalanceMode = "manual";
+  if (adv.exposureCompensation != null && "exposureMode" in caps) adv.exposureMode = "continuous";
+  if (Object.keys(adv).length) {
+    try { await track.applyConstraints({ advanced: [adv] }); } catch (e) { console.warn("applyConstraints", e); }
+  }
+}
+
+// 調校面板：按 D 開關。顯示瀏覽器實際拿到的格式與影像參數，並可即時調整
+function buildTuner(track) {
+  const panel = document.getElementById("tuner");
+  const caps = track.getCapabilities ? track.getCapabilities() : {};
+  const s = track.getSettings();
+  const rows = CONTROLS.filter(k => caps[k] && caps[k].max > caps[k].min).map(k => {
+    const c = caps[k];
+    return `<label>${k}<input type="range" data-k="${k}" min="${c.min}" max="${c.max}" step="${c.step || 1}" value="${s[k] ?? c.min}"><output>${s[k] ?? "–"}</output></label>`;
+  }).join("");
+  panel.innerHTML = `
+    <div class="trow"><b>${Edge.esc(track.label)}</b></div>
+    <div class="trow">Stream: ${s.width}×${s.height} @ ${Math.round(s.frameRate || 0)} fps
+      · resizeMode: ${s.resizeMode ?? "n/a"}
+      · white balance: ${s.whiteBalanceMode ?? "n/a"} · exposure: ${s.exposureMode ?? "n/a"}</div>
+    <label>Auto colour fix <input type="checkbox" id="ccToggle" ${autoColorOn() ? "checked" : ""} style="justify-self:start;width:22px;height:22px"><span></span></label>
+    <div class="trow" id="ccInfo" style="color:var(--muted)">–</div>
+    <label>Resolution <select id="resSel">
+      <option value="native">Camera default</option><option value="720">1280×720</option><option value="1080">1920×1080</option>
+    </select></label>
+    ${rows || '<div class="trow">This browser/driver exposes no image controls (brightness/contrast) for this camera.</div>'}
+    <div class="trow"><button class="btn ghost" id="tReset">Reset to driver defaults</button>
+      <button class="btn ghost" id="tDump">Copy diagnostics</button></div>`;
+  panel.querySelector("#ccToggle").onchange = e => { camCfg.autoColor = e.target.checked; saveCam(camCfg); applyColorMode(); };
+  applyColorMode();
+  panel.querySelector("#resSel").value = camCfg.res || "native";
+  panel.querySelector("#resSel").onchange = e => { camCfg.res = e.target.value; saveCam(camCfg); startCamera(camCfg.deviceId); };
+  panel.querySelectorAll("input[type=range]").forEach(inp => inp.oninput = async () => {
+    const k = inp.dataset.k, v = Number(inp.value);
+    const adv = { [k]: v };
+    if (k === "colorTemperature" && "whiteBalanceMode" in caps) adv.whiteBalanceMode = "manual";
+    try { await track.applyConstraints({ advanced: [adv] }); } catch (e) { console.warn(e); }
+    inp.nextElementSibling.textContent = track.getSettings()[k] ?? v;
+    camCfg.controls = { ...(camCfg.controls || {}), [k]: v }; saveCam(camCfg);
+  });
+  panel.querySelector("#tReset").onclick = () => { camCfg = { deviceId: camCfg.deviceId }; saveCam(camCfg); startCamera(camCfg.deviceId); };
+  panel.querySelector("#tDump").onclick = async () => {
+    const txt = JSON.stringify({ label: track.label, settings: track.getSettings(), capabilities: caps, saved: camCfg }, null, 2);
+    try { await navigator.clipboard.writeText(txt); } catch (_) {}
+    console.log(txt);
+    panel.querySelector("#tDump").textContent = "Copied ✓";
+  };
+}
+
+async function check() {
+  if (busy || !stream) return;
+  busy = true; snap.disabled = true;
+  const img = Edge.frameToDataURL(video, 1280, autoColorOn() ? "url(#cc)" : "none");
+  frozen.src = img; frozen.hidden = false; video.hidden = true;
+  overlay.hidden = false; overlay.innerHTML = '<span class="spinner"></span>&nbsp; Reading every step…';
+  document.getElementById("how").hidden = true;
+  result.innerHTML = "";
+  try {
+    Edge.renderGrade(result, await Edge.grade(img, document.getElementById("lang").value, sid));
+  } catch (e) {
+    result.innerHTML = `<div class="tip">Something went wrong: ${Edge.esc(e.message)}</div>`;
+  }
+  overlay.hidden = true; again.hidden = false; busy = false;
+}
+
+function reset() {
+  if (busy) return;
+  sid = "station-" + Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,"0")).join("");
+  document.getElementById("inbox").hidden=true;
+  frozen.removeAttribute("src");
+  frozen.hidden = true; video.hidden = false; again.hidden = true; snap.disabled = false;
+  result.innerHTML = ""; document.getElementById("how").hidden = false;
+}
+
+snap.onclick = check;
+again.onclick = reset;
+function toggleTuner() {
+  const p = document.getElementById("tuner");
+  p.hidden = !p.hidden;
+  if (!p.hidden) p.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+document.getElementById("tunerBtn").onclick = toggleTuner;
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  // 下拉選單有焦點時，方向鍵/空白鍵留給選單；字母快捷鍵仍可用
+  if (e.code === "Space" && e.target.tagName !== "SELECT") { e.preventDefault(); frozen.hidden ? check() : reset(); }
+  if (e.key === "r" || e.key === "R") { e.preventDefault(); reset(); }
+  if (e.key === "d" || e.key === "D") { e.preventDefault(); toggleTuner(); }
+});
+
+// ---- 軟體自動白平衡 + 對比拉伸 ----
+// 白點 = 亮度落在 80%~99% 百分位的像素平均色(通常就是白紙；排除最亮 1% 的反光/燈光)
+// 先把白點校正成中性灰，再依亮度 1%~99% 拉伸對比。紙變白、字變黑，不受展場燈光色溫影響
+const ccMatrix = document.getElementById("ccMatrix");
+const ccCanvas = document.createElement("canvas"); ccCanvas.width = 96; ccCanvas.height = 54;
+const ccCtx = ccCanvas.getContext("2d", { willReadFrequently: true });
+let cc = null;   // [{gain, offset} x3]
+let ccInfo = null;
+// 預設關閉：畫面維持與筆電相機設定一致；展場燈光偏色時再到 ⚙ Camera 打開
+function autoColorOn() { return camCfg.autoColor === true; }
+function updateColorCorrection() {
+  if (!autoColorOn() || video.hidden || !video.videoWidth) return;
+  ccCtx.drawImage(video, 0, 0, ccCanvas.width, ccCanvas.height);
+  const px = ccCtx.getImageData(0, 0, ccCanvas.width, ccCanvas.height).data;
+  const n = px.length / 4;
+  const pct = (arr, p) => arr[Math.min(arr.length - 1, Math.floor(arr.length * p))];
+  const lum = new Float32Array(n);
+  for (let i = 0; i < n; i++) lum[i] = (px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2]) / 3;
+  const sorted = Float32Array.from(lum).sort();
+  const p80 = pct(sorted, 0.80), p99 = pct(sorted, 0.99);
+  // 1) 白點
+  const white = [0, 0, 0]; let cnt = 0;
+  for (let i = 0; i < n; i++) if (lum[i] >= p80 && lum[i] <= p99) {
+    white[0] += px[i * 4]; white[1] += px[i * 4 + 1]; white[2] += px[i * 4 + 2]; cnt++;
+  }
+  if (!cnt) return;
+  const wm = white.map(v => v / cnt), wAvg = (wm[0] + wm[1] + wm[2]) / 3;
+  const wb = wm.map(v => Math.min(4, Math.max(0.5, wAvg / Math.max(1, v))));
+  // 2) 白平衡後的亮度範圍 → 對比拉伸(亮區到 235，避免過曝)
+  const lum2 = new Float32Array(n);
+  for (let i = 0; i < n; i++) lum2[i] = (px[i * 4] * wb[0] + px[i * 4 + 1] * wb[1] + px[i * 4 + 2] * wb[2]) / 3;
+  lum2.sort();
+  const lo = pct(lum2, 0.01), hi = pct(lum2, 0.99);
+  const k = Math.min(4, Math.max(1, 235 / Math.max(40, hi - lo)));
+  const next = wb.map(g => ({ gain: g * k, offset: -lo * k / 255 }));
+  ccInfo = { wb: wb.map(v => v.toFixed(2)).join(" / "), contrast: k.toFixed(2) };
+  // 平滑，避免畫面閃爍
+  cc = cc ? cc.map((o, i) => ({ gain: o.gain * 0.7 + next[i].gain * 0.3, offset: o.offset * 0.7 + next[i].offset * 0.3 })) : next;
+  ccMatrix.setAttribute("values",
+    `${cc[0].gain} 0 0 0 ${cc[0].offset}  0 ${cc[1].gain} 0 0 ${cc[1].offset}  0 0 ${cc[2].gain} 0 ${cc[2].offset}  0 0 0 1 0`);
+  const info = document.getElementById("ccInfo");
+  if (info) info.textContent = `WB R/G/B ${ccInfo.wb} · contrast ×${ccInfo.contrast}`;
+}
+function applyColorMode() { video.style.filter = autoColorOn() ? "url(#cc)" : "none"; }
+applyColorMode();
+setInterval(updateColorCorrection, 500);
+startCamera();
+</script>
+</body>
+</html>

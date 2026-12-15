@@ -1,0 +1,65 @@
+@font-face{font-family:Inter;src:url('/static/inter.woff2') format('woff2');font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--ink:#112943;--sub:#435b71;--blue:#0758ac;--line:#cbdbea}
+body{margin:0;font:17px/1.55 Inter,Arial,sans-serif;color:var(--ink);background:#f3f8fd}
+.wrap{max-width:1240px;margin:auto;padding:0 clamp(16px,4vw,54px)}
+header{background:white;border-bottom:1px solid var(--line)}
+.bar,.name,nav,.row{display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+.bar{justify-content:space-between}
+header .bar{padding-block:13px}
+.name{font-weight:730;letter-spacing:-.8px;font-size:24px;gap:12px}
+a{color:var(--blue);font-weight:630;text-underline-offset:4px}
+nav{gap:clamp(14px,3.1vw,44px)}
+nav a{display:flex;align-items:center;min-height:44px;text-decoration:none;font-size:16px}
+a:hover{text-decoration:underline;text-decoration-thickness:2px}
+.intro{margin:30px 0 23px}
+.intro p{margin-top:6px}
+#engine{margin-top:12px;font-size:16px}
+#jump{display:none}
+@media(max-width:820px){#jump{display:block;padding:12px 0 0}}
+#draft{scroll-margin-top:150px}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.2}
+h1{font-size:clamp(30px,3.1vw,42px);letter-spacing:-1.4px}
+h2{font-size:24px;letter-spacing:-.6px;margin-bottom:14px}h3{font-size:20px}
+#live,#engine,#who,.privacy,p,#progress{color:var(--sub)}
+#live{font-size:16px;font-weight:550}
+#status:not(:empty),#analysis{padding:14px 18px;background:#e3f0ff;border-left:4px solid var(--blue);margin:14px 0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr);gap:24px}
+section,details{background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(20px,2.2vw,32px);box-shadow:0 5px 18px #17375906}
+#empty{text-align:center;padding:0 8px 6px}
+#empty img{width:min(218px,80%);height:144px;object-fit:contain}
+#empty p{max-width:390px;margin:10px auto 12px}
+#empty a{display:inline-block;padding:8px}
+label{display:block;font-weight:630}
+#who{margin-bottom:18px}
+textarea,button,input{font:inherit}
+textarea,input[type=number]{border:1.5px solid #657d94;border-radius:7px;padding:12px;color:var(--ink)}
+textarea{width:100%;resize:vertical;min-height:142px;margin:6px 0 0;display:block}
+textarea::placeholder{color:#55697c}
+.privacy{margin:10px 0 20px;font-size:16px}
+button{font-size:16px;line-height:1.35;min-height:46px;padding:10px 17px;font-weight:650;border:1.5px solid var(--blue);background:white;color:var(--blue);border-radius:8px;cursor:pointer}
+button:hover{background:#edf6ff}
+#share{color:white;background:var(--blue)}
+#share:hover{background:#003f81}
+button:disabled,#share:disabled{cursor:not-allowed;color:#465e76;border-color:#c1d0df;background:#eff4f9}
+#share:disabled{background:#dce7f4;color:#364f69}
+:focus-visible{outline:3px solid #101820;outline-offset:3px;box-shadow:0 0 0 4px #ffdd00;border-radius:3px}
+#entries{max-height:370px;overflow:auto;padding:6px}
+#entries:empty{display:none}
+#entries label{padding:14px;border:1px solid var(--line);border-radius:8px;cursor:pointer;margin-bottom:14px}
+#entries label:has(:checked){background:#edf6ff;border-color:var(--blue)}
+input[type=checkbox]{width:21px;height:21px;accent-color:var(--blue);vertical-align:middle;margin:0 9px 0 0}
+pre{font:400 17px/1.5 Inter,Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0}
+details{margin-top:22px;padding-block:19px}
+summary{font-weight:680;cursor:pointer;font-size:19px}summary::marker{color:var(--blue)}
+#progress{font-weight:500;font-size:16px;margin-left:15px}
+details p{margin:16px 0}
+input[type=number]{width:74px;padding:8px}
+#jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}
+#jobs button{padding:6px;overflow-wrap:anywhere}
+#jobs .running{background:var(--blue);color:white}#jobs .done{background:#dcf5e9;color:#175639}#jobs .failed{background:#fce8e6;color:#831d2a}
+footer{font-size:15px;padding:14px 0 26px}
+#reset{color:#854236;background:none;border:0;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr);gap:16px}.intro{gap:6px;margin:22px 0 16px}#empty img{height:105px}nav a{font-size:15px}header .bar{gap:5px}#empty{padding:0}.name img{width:24px;height:auto}#progress{display:block;margin:5px 0 0}footer.bar{gap:2px}}
+@media(max-width:480px){.row button{width:100%}nav{justify-content:space-between;width:100%}#reset{padding-left:0}}

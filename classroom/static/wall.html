@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline AI Classroom</title>
+<link rel="stylesheet" href="/static/common.css">
+<style>
+  /* 設計基準 1920×1080；用 vw 讓不同解析度的螢幕等比例縮放 */
+  html { font-size: calc(100vw / 120); }   /* 1920px → 16px */
+  body { height: 100vh; overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 1.6rem 2.5rem 1.2rem; }
+  h1 { margin: 0; font-size: 3.2rem; color: var(--accent); line-height: 1.1; }
+  .rule { width: 6rem; height: .35rem; background: var(--line); margin: .8rem 0 .5rem; }
+  .eyebrow { color: var(--accent-sm); letter-spacing: .2em; text-transform: uppercase; font-size: 1rem; font-weight: 700; }
+  .net { text-align: right; }
+  .net .pill { display: inline-flex; align-items: center; gap: .6rem; font-size: 1.4rem; font-weight: 700; color: var(--accent);
+    border: 2px solid var(--line); border-radius: 999px; padding: .5rem 1.2rem; }
+  .net .pill i { width: 1rem; height: 1rem; border-radius: 50%; background: var(--ok); }
+  .net small { display: block; color: var(--text-2); margin-top: .4rem; font-size: 1rem; }
+
+  main { display: grid; grid-template-columns: 22rem 1fr 24rem; gap: 2rem; padding: 0 2.5rem; min-height: 0; }
+  .join { text-align: center; display: flex; flex-direction: column; gap: 1rem; }
+  .join img { width: 100%; background: #fff; border: 3px solid var(--line); border-radius: 1rem; padding: 1rem; }
+  .join .big { font-family: var(--font); font-size: 1.8rem; font-weight: 700; color: var(--accent); }
+  .join .tip { text-align: left; font-size: 1.1rem; }
+
+  .center { display: grid; grid-template-rows: auto 1fr; gap: 1.5rem; min-height: 0; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; }
+  .kpi { background: var(--card); border: 1px solid #ececec; border-top: .35rem solid var(--line); border-radius: .8rem; padding: 1.1rem 1.3rem; }
+  .kpi.hero { background: var(--accent); border-top-color: var(--accent); color: #fff; }
+  .kpi .v { font-family: var(--font); font-size: 4.2rem; font-weight: 700; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .kpi.hero .v { color: #fff; }
+  .kpi .l { margin-top: .5rem; font-size: 1.15rem; color: var(--text-2); }
+  .kpi.hero .l { color: #e6f3f8; }
+  .chart { position: relative; background: #fff; border: 1.5px solid #ececec; border-radius: .8rem; padding: 1rem 1.3rem; min-height: 0; display: flex; flex-direction: column; }
+  .chart h3 { margin: 0 0 .4rem; font-size: 1.3rem; color: var(--accent); }
+  .legend { display: flex; gap: 1.5rem; font-size: 1rem; color: var(--text-2); }
+  .legend span::before { content: ""; display: inline-block; width: 1.2rem; height: .3rem; margin-right: .4rem; vertical-align: middle; background: var(--c); }
+  canvas { flex: 1; width: 100%; min-height: 0; }
+
+  .side { display: flex; flex-direction: column; gap: 1rem; }
+  .meter { background: var(--card); border: 1px solid #ececec; border-radius: .8rem; padding: .9rem 1.2rem; }
+  .meter .row { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.1rem; color: var(--text-2); }
+  .meter .row b { font-family: var(--font); font-size: 1.8rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .bar { height: .7rem; background: var(--tint); border-radius: 999px; margin-top: .5rem; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--line); transition: width .6s; }
+  .counters { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .counters div { border: 1.5px solid var(--line); border-radius: .8rem; padding: .8rem 1rem; }
+  .counters b { display: block; font-family: var(--font); font-size: 2.2rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .counters span { font-size: 1rem; color: var(--text-2); }
+
+  footer { display: flex; justify-content: space-between; align-items: center; padding: 1rem 2.5rem 1.4rem; font-size: 1.1rem; color: var(--text-2); }
+  footer b { color: var(--accent); }
+  .stale { position: fixed; inset: auto 1rem 1rem auto; background: var(--warn); color: #fff; padding: .4rem .8rem; border-radius: .4rem; font-size: .9rem; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="eyebrow">MSI EdgeXpert · Live</div>
+    <h1>AI Teaching Assistant</h1>
+    <div class="rule"></div>
+  </div>
+  <div class="net">
+    <div id="sim" class="pill">Simulation idle</div>
+    <small id="simstate">Live sessions exclude simulated students.</small>
+  </div>
+</header>
+
+<main>
+  <div class="join">
+    <img src="/qr.svg" alt="Scan to join">
+    <div class="big">Scan to join the class</div>
+    <div class="tip">1. Join Wi-Fi <b id="ssid">…</b><br>2. Scan the code<br>3. Ask the tutor, or photograph your maths</div>
+  </div>
+
+  <div class="center">
+    <div class="kpis">
+      <div class="kpi hero"><div class="v" id="online">0</div><div class="l">live sessions</div></div>
+      <div class="kpi"><div class="v" id="gen">0</div><div class="l">answers being written now</div></div>
+      <div class="kpi"><div class="v" id="tps">0</div><div class="l">live tokens/s (est.)</div></div>
+      <div class="kpi"><div class="v" id="pertps">0</div><div class="l">live requests queued</div></div>
+    </div>
+    <div class="chart">
+      <h3>Last 3 minutes</h3>
+      <div class="legend"><span style="--c:#095474">Tokens / second</span><span style="--c:#00b8c4">Learners connected</span></div>
+      <canvas id="chart"></canvas>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="meter"><div class="row">GPU utilisation <b id="gpu">–</b></div><div class="bar"><i id="gpuBar"></i></div></div>
+    <div class="meter"><div class="row">Unified memory <b id="mem">–</b></div><div class="bar"><i id="memBar"></i></div></div>
+    <div class="meter"><div class="row">Tutor context cache <b id="kv">–</b></div><div class="bar"><i id="kvBar"></i></div></div>
+    <div class="meter"><div class="row">Power draw <b id="power">–</b></div></div>
+    <div class="counters">
+      <div><b id="questions">0</b><span>questions answered</span></div>
+      <div><b id="graded">0</b><span>pages of work checked</span></div>
+      <div><b id="peak">0</b><span>peak learners today</span></div>
+      <div><b id="tokens">0</b><span>tokens generated</span></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div><b id="models">…</b></div>
+  <div>Private by design · Runs offline · One-time hardware, no per-student fees</div>
+</footer>
+<div class="stale" id="stale">Reconnecting…</div>
+
+<script src="/static/common.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? (n / 1e3).toFixed(0) + "k" : String(n);
+const series = []; // {tps, online}
+const MAX_POINTS = 180;
+
+fetch("/api/info").then(r => r.json()).then(i => {
+  $("ssid").textContent = i.wifi_ssid;
+  document.querySelector(".eyebrow").textContent=i.device+" · Live";
+  if(["localhost","127.0.0.1","[::1]"].includes(new URL(i.public_url).hostname)){
+    document.querySelector(".join").innerHTML='<div class="big">Local rehearsal</div><div class="tip">Open /m on this computer. Simulated requests are counted separately from live activity.</div>';
+  }
+  $("models").textContent = `Tutor: ${i.tutor_model.split("/").pop()} · Handwriting: ${i.grader_model.split("/").pop()}`;
+});
+
+function setBar(id, pct) { $(id).style.width = Math.max(0, Math.min(100, pct || 0)) + "%"; }
+
+async function tick() {
+  try {
+    const s = await (await fetch("/api/stats", { cache: "no-store" })).json();
+    $("stale").style.display = "none";
+    $("online").textContent = s.online;
+    $("gen").textContent = s.generating;
+    $("tps").textContent = Math.round(s.tokens_per_second);
+    $("pertps").textContent = s.queued;
+    const m=s.simulation;
+    $("sim").textContent=m.total+" simulated / "+m.done+" complete";
+    $("simstate").textContent=m.running+" in progress · "+m.waiting+" waiting · "+m.failed+" failed · "+m.cancelled+" cancelled";
+    $("questions").textContent = fmt(s.questions);
+    $("graded").textContent = fmt(s.graded);
+    $("peak").textContent = s.peak_online;
+    $("tokens").textContent = fmt(s.tokens_total);
+    const hw = s.hw || {};
+    $("gpu").textContent = hw.gpu_util != null ? hw.gpu_util + "%" : "–"; setBar("gpuBar", hw.gpu_util);
+    if (hw.mem_used_gb != null) {
+      $("mem").textContent = `${hw.mem_used_gb} / ${hw.mem_total_gb} GB`;
+      setBar("memBar", hw.mem_used_gb / hw.mem_total_gb * 100);
+    }
+    $("kv").textContent = hw.kv_tutor_pct != null ? hw.kv_tutor_pct + "%" : "–"; setBar("kvBar", hw.kv_tutor_pct);
+    $("power").textContent = hw.power_w != null ? Math.round(hw.power_w) + " W" : "–";
+    series.push({ tps: s.tokens_per_second, online: s.online });
+    if (series.length > MAX_POINTS) series.shift();
+    draw();
+  } catch (e) {
+    $("stale").style.display = "block";
+  }
+}
+
+function draw() {
+  const c = $("chart"), dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth, h = c.clientHeight;
+  c.width = w * dpr; c.height = h * dpr;
+  const g = c.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const pad = { l: rem * 3.5, r: rem * 3.5, t: 10, b: 10 };
+  const maxT = Math.max(50, ...series.map(p => p.tps)) * 1.15;
+  const maxO = Math.max(10, ...series.map(p => p.online)) * 1.15;
+  const x = i => pad.l + (w - pad.l - pad.r) * (i / (MAX_POINTS - 1));
+  const y = (v, m) => h - pad.b - (h - pad.t - pad.b) * (v / m);
+  g.strokeStyle = "#ececec"; g.lineWidth = 1; g.fillStyle = "#595959"; g.font = `${Math.round(rem)}px Calibri, Arial`;
+  for (let k = 0; k <= 4; k++) {
+    const yy = pad.t + (h - pad.t - pad.b) * k / 4;
+    g.beginPath(); g.moveTo(pad.l, yy); g.lineTo(w - pad.r, yy); g.stroke();
+    g.textAlign = "right"; g.fillText(Math.round(maxT * (1 - k / 4)), pad.l - 8, yy + 4);
+    g.textAlign = "left"; g.fillText(Math.round(maxO * (1 - k / 4)), w - pad.r + 8, yy + 4);
+  }
+  const off = MAX_POINTS - series.length;
+  const line = (key, m, color, fill) => {
+    if (series.length < 2) return;
+    g.beginPath();
+    series.forEach((p, i) => (i ? g.lineTo : g.moveTo).call(g, x(i + off), y(p[key], m)));
+    g.strokeStyle = color; g.lineWidth = 3; g.lineJoin = "round"; g.stroke();
+    if (fill) {
+      g.lineTo(x(series.length - 1 + off), h - pad.b); g.lineTo(x(off), h - pad.b); g.closePath();
+      g.fillStyle = fill; g.fill();
+    }
+  };
+  line("tps", maxT, "#095474", "rgba(17,129,174,.12)");
+  line("online", maxO, "#00b8c4");
+}
+
+tick(); setInterval(tick, 1000);
+window.addEventListener("resize", draw);
+</script>
+</body>
+</html>
