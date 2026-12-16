@@ -32,7 +32,7 @@ EdgeXpert 部署需改用實機模型位址與區域網路可達的 PUBLIC_URL�
 
 On Ubuntu, install the system package `libespeak-ng1` for Hindi if missing. Run `./setup-voice.sh` once from the classroom directory with internet access. This installs the Python packages and checks the downloaded Piper files against `voice-models.sha256`. Models in `.bett/voice` stay outside Git. Run `../launch-bett.sh --preflight` to generate a sample in every language before the show.
 
-1. In **Ask the tutor**, select **Reply language**, type a question and choose **Listen** after the response appears. Each reply keeps its original voice when you change languages. Select **Stop** to interrupt it.
+1. In **Ask the tutor**, select **Reply and playback language**, type a question and choose **Listen** after the response appears. Each reply keeps its original voice when you change languages. Select **Stop** to interrupt it.
 2. For maths, select the language before submitting the photo. Select **Listen to hint** when a hint appears.
 3. In **Teacher workspace**, choose work and write feedback. **Preview language** controls the teacher’s preview. Automatic detection may struggle with very short or mixed passages. Choose the language manually if necessary. Changing the voice does not translate the text.
 4. **Preview aloud** plays the draft on the teacher’s device. Anyone nearby can hear it, so use anonymous demo work. Editing the draft stops playback. Check recipients and choose **Approve and share**. Only the selected students can play that feedback.
