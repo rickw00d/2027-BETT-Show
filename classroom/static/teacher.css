@@ -66,3 +66,9 @@ footer{font-size:15px;padding:14px 0 26px}
 #claw{margin-top:10px;min-height:50px;padding:12px 17px}
 #clawHelp,#timings{font-size:16px;line-height:1.55;color:#425771}
 #timings:not(:empty){padding:12px 16px;background:#edf6ff;border-radius:10px}
+#reading{width:min(540px,94vw);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,30px)}
+#reading::backdrop{background:rgb(17 41 67 / 48%)}
+#question{display:block;width:100%;padding:10px;border:1.5px solid #657d94;border-radius:7px;margin:6px 0 14px}
+#lines,#question{font:18px/1.5 monospace}
+#readingError,.repeat-note{display:block;color:#884200;margin:8px 0}
+#saveReading{background:var(--blue);color:white}

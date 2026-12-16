@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field
 from . import config, llm, prompts, safety, maths
 from .stats import STATS, hardware_loop
 from .room import room, router
+from .voice import router as voice_router
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 
@@ -45,6 +46,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="EdgeXpert Offline AI Classroom", lifespan=lifespan)
 app.include_router(router)
+app.include_router(voice_router)
 room.slots = tutor_slots
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
@@ -110,6 +112,7 @@ async def info():
         "wifi_ssid": config.BOOTH_WIFI_SSID,
         "device": config.DEVICE_NAME,
         "tutor_model": config.TUTOR_MODEL,
+        "multilingual_tutor_model": config.MULTILINGUAL_TUTOR_MODEL,
         "grader_model": config.GRADER_MODEL,
         "max_tutor": config.MAX_TUTOR_GENERATIONS,
         "max_grader": config.MAX_GRADER_JOBS,
@@ -154,7 +157,15 @@ async def tutor(req: TutorRequest):
     STATS.touch(req.session_id)
     STATS.questions += 1
 
+    model = config.MULTILINGUAL_TUTOR_MODEL if req.lang != "en" else config.TUTOR_MODEL
+    options = {}
+    if "gpt-oss" in model:
+        options["reasoning_effort"] = "low"
+    elif model.startswith("qwen3.6:"):
+        options["reasoning_effort"] = "none"
+
     history = [m.model_dump() for m in req.messages[-config.MAX_HISTORY_MESSAGES:]]
+    history[-1]["content"] += "\n\n" + prompts.REPLY_RULES.get(req.lang, prompts.REPLY_RULES["en"])
     messages = [{"role": "system", "content": prompts.tutor_system(req.level, req.lang)}, *history]
 
     async def gen():
@@ -181,9 +192,9 @@ async def tutor(req: TutorRequest):
         try:
             yield sse("start", {})
             async for ev in llm.stream_chat(
-                config.TUTOR_BASE_URL, config.TUTOR_MODEL, messages,
-                max_tokens=config.MAX_TUTOR_TOKENS, temperature=0.6,
-                **({"reasoning_effort":"low"} if "gpt-oss" in config.TUTOR_MODEL else {}),
+                config.TUTOR_BASE_URL, model, messages,
+                max_tokens=config.MAX_TUTOR_TOKENS, temperature=0.6 if req.lang == "en" else 0.2,
+                **options,
             ):
                 if ev["type"] == "usage":
                     STATS.add_tokens(ev.get("completion_tokens", 0) - counted)
@@ -208,6 +219,7 @@ async def tutor(req: TutorRequest):
             secs = time.perf_counter() - t0
             gen_secs = time.perf_counter() - (first_token_at or t0)
             yield sse("done", {
+                "safety": bool(answer and safety.output_violates(answer)),
                 "tokens": counted,
                 "seconds": round(secs, 2),
                 "ttft": round((first_token_at or t0) - t0, 2),
@@ -246,7 +258,11 @@ async def grade(req: GradeRequest):
     m = _DATA_URL.match(req.image)
     if not m:
         raise HTTPException(400, "image must be a JPEG/PNG/WebP data URL")
-    if len(base64.b64decode(m.group(2), validate=False)) > config.MAX_IMAGE_BYTES:
+    try:
+        size = len(base64.b64decode(m.group(2), validate=True))
+    except ValueError:
+        raise HTTPException(400, "Invalid image data. Please take another photo.")
+    if size > config.MAX_IMAGE_BYTES:
         raise HTTPException(413, "image too large")
 
     if not req.session_id.startswith("station-"):
@@ -299,7 +315,7 @@ async def grade(req: GradeRequest):
         if req.send_to_teacher and generation != room.generation:
             raise HTTPException(409,"The class was reset. Please submit again.")
         if req.send_to_teacher and result.get("readable"):
-            room.submit(req.session_id, result)
+            room.submit(req.session_id, result, photo=True)
             return {"pending":True}
         STATS.graded += 1
         return {

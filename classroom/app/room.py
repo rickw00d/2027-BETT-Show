@@ -34,7 +34,7 @@ class Classroom:
         self.published = {}
         self.lock = asyncio.Lock()
 
-    def submit(self, sid, result):
+    def submit(self, sid, result, *, photo=False, corrected=False):
         if sid not in self.entries and len(self.entries) >= 60:
             raise HTTPException(429, "Class full. Ask the teacher to reset.")
         self.entries[sid] = dict(
@@ -43,6 +43,8 @@ class Classroom:
             working=[str(s.get("text",""))[:150] for s in result.get("steps",[])[:12] if isinstance(s,dict)],
             hint=str(result.get("hint",""))[:400])
         item = self.entries[sid]
+        item.update(photo=photo, corrected=corrected,
+                    repeats=maths.repeated_lines(item["working"]) if photo else [])
         proof = maths.check(item["problem"], item["working"])
         item["verified"] = bool(proof)
         if proof:
@@ -120,7 +122,7 @@ def distribution_hint(problem, working):
             f"Practice: Expand {n}({x} {sign} {int(b)+1}).")
 
 
-def teacher(request: Request):
+async def teacher(request: Request):
     # No forwarded address or remote browser can grant publication rights.
     if (not request.client or request.client.host not in ("127.0.0.1","::1")
             or request.url.hostname not in ("127.0.0.1","localhost","::1")
@@ -153,6 +155,7 @@ class DraftRequest(Selection):
 
 
 class Publication(Selection):
+    lang: str = "en"
     text: str = Field(min_length=1,max_length=1600)
 
 
@@ -161,6 +164,29 @@ def select(body):
     if len(items) != len(set(body.ids)):
         raise HTTPException(409,"Work has changed. Select the latest submission.")
     return items
+
+
+class Transcription(BaseModel):
+    id: str
+    problem: str = Field(min_length=1, max_length=300)
+    working: list[str] = Field(min_length=1, max_length=12)
+
+
+@admin.post("/transcription")
+async def correct_transcription(body: Transcription):
+    sid, entry = next(iter(select(Selection(ids=[body.id])).items()))
+    if not entry["photo"] or sid in room.published:
+        raise HTTPException(409, "Only unshared photo submissions can be corrected.")
+    problem = body.problem.strip()
+    lines = [line.strip() for line in body.working]
+    if (any(not line or len(line.splitlines()) != 1 for line in [problem, *lines])
+            or any(len(line) > 150 for line in lines)
+            or safety.check_input("\n".join([problem, *lines]))):
+        raise HTTPException(422, "Enter a question and one equation per line, up to 150 characters per step.")
+    # A fresh ID invalidates approvals and drafts based on the previous reading.
+    room.submit(sid, dict(problem=problem, steps=[dict(text=x) for x in lines]),
+                photo=True, corrected=True)
+    return {"id": room.entries[sid]["id"]}
 
 
 @admin.post("/draft")
@@ -236,11 +262,13 @@ async def teaching_note(body: Selection):
 
 @admin.post("/approve")
 async def approve(body: Publication):
+    if body.lang != "auto" and body.lang not in prompts.LANG_NAMES:
+        raise HTTPException(422, "Select a supported voice language.")
     if not body.text.strip() or safety.output_violates(body.text):
         raise HTTPException(422,"Review the text before sharing.")
     selected = select(body)
     for sid in selected:
-        room.published[sid] = body.text.strip()
+        room.published[sid] = {"text": body.text.strip(), "lang": body.lang}
     return {"sent":len(selected)}
 
 
@@ -264,7 +292,7 @@ async def submit(body: Working):
 
 @router.post("/api/inbox")
 async def inbox(body: Inbox):
-    return {"text":room.published.get(body.session_id,"")}
+    return room.published.get(body.session_id, {"text": ""})
 
 
 class Run(BaseModel):

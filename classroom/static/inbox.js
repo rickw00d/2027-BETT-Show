@@ -11,6 +11,7 @@
     const photo=document.querySelector("#photo"),preview=document.querySelector("#preview");
     submit.disabled=photo.disabled=true;
     const result=document.querySelector('#result');
+    Voice.clear(result);
     try{
       await post('/api/submit',{work:document.querySelector('#work').value});
       if(preview.src)URL.revokeObjectURL(preview.src);
@@ -23,12 +24,19 @@
   async function poll(){
     try{
       const recipient=sid;
-      const {text}=await post('/api/inbox',{});
+      const {text,lang="en"}=await post('/api/inbox',{});
       if(recipient!==sid)return;
       box.hidden=!text;
       const message=text?"From your teacher\n"+text:"";
-      if(box.textContent!==message)box.textContent=message;
-    }catch{box.hidden=true}
+      if((box.firstChild?.textContent || "")!==message || box.dataset.voice!==lang){
+        box.dataset.voice=lang;
+        box.lang=lang==="auto"?"":lang;
+        box.dir="auto";
+        Voice.clear(box);
+        box.textContent=message;
+        if(text)Voice.add(box,()=>text,lang,"Listen to feedback");
+      }
+    }catch{Voice.clear(box);box.hidden=true}
     finally{setTimeout(poll,2000)}
   }
   poll();

@@ -115,11 +115,19 @@ def check(problem, working):
         return None
 
 
+def repeated_lines(working):
+    """Flag adjacent repeats without discarding potentially intentional working."""
+    lines = ["".join(str(s).translate(OPS).split()) for s in working]
+    return [i + 1 for i in range(1, len(lines)) if lines[i] and lines[i] == lines[i-1]]
+
+
 def verify(result, lang):
     if not result.get("readable"):
         return
     steps = result.get("steps", [])
-    checked = check(result.get("problem", ""), [s.get("text", "") for s in steps])
+    working = [s.get("text", "") for s in steps]
+    result["repeats"] = repeated_lines(working)
+    checked = check(result.get("problem", ""), working)
     if not checked:
         result["verification"] = "unverified"
         return

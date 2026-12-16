@@ -105,10 +105,11 @@ const Edge = (() => {
     });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
-    return data;
+    return {...data, lang};
   }
 
   function renderGrade(el, data) {
+    Voice.clear(el);
     if(data.pending){ el.textContent="Submitted for teacher review."; return; }
     const r = data.result;
     if (!r.readable) {
@@ -132,12 +133,14 @@ const Edge = (() => {
     el.innerHTML = `
       <div class="verdict ${verified ? (correct ? "ok" : "bad") : ""}">${esc(verdict)}</div>
       <p>${note}</p>
+      ${r.repeats?.length ? '<div class="tip">Repeated working at step '+esc(r.repeats.join(", "))+'. Check the transcription against your paper.</div>' : ""}
       ${verified ? "<small>SymPy checked the equations as read. Each tick compares a line with the previous one.</small>" : ""}
       ${r.problem ? `<div style="margin-top:6px;color:var(--text-2)">Problem: <b>${esc(r.problem)}</b></div>` : ""}
       <ul class="steps">${steps}</ul>
       ${r.hint && !correct ? `<div class="tip">💡 <b>Hint:</b> ${esc(r.hint)}</div>` : ""}
       ${r.encouragement ? `<p style="color:var(--accent);font-weight:700">${esc(r.encouragement)}</p>` : ""}
       <div style="font-size:14px;color:var(--muted)">Checked in ${data.seconds}s · photo not stored</div>`;
+    if (r.hint && !correct) Voice.add(el, () => r.hint, data.lang, "Listen to hint");
   }
 
   return { sessionId, startHeartbeat, streamPost, md, esc, frameToDataURL, fileToDataURL, grade, renderGrade };

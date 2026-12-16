@@ -52,6 +52,7 @@ def grader_system(lang: str) -> str:
 Write all feedback text in {language}.
 
 Read the photo. Identify the problem, transcribe each line of the student's working in order, and check each step.
+Transcribe each visible line exactly once. Stop at the last written line. Never add a copy of the final answer or complete missing steps.
 Rules:
 - Judge each step ONLY against the line directly above it, never against the true answer.
   Example: "2x + 3 = 14" → "2x = 11" is ok=true (3 was subtracted correctly), even though an earlier line was wrong.
@@ -91,4 +92,19 @@ GRADER_SCHEMA = {
         "encouragement": {"type": "string"},
     },
     "required": ["readable", "problem", "steps", "final_answer_correct", "first_error_step", "hint", "encouragement"],
+}
+
+
+# Keep the reply language next to the current question, even in mixed-language chats.
+REPLY_RULES = {
+    "en": "Answer only in British English, even when the question is in another language.",
+    "zh-TW": "請全程只用臺灣繁體中文回答上面的問題，即使題目是英文，也不要用英文回答。",
+    "zh-CN": "请只用简体中文回答上面的问题，即使问题是英文，也不要用英文回答。",
+    "fr": "Réponds à la question ci-dessus uniquement en français, même si elle est posée en anglais.",
+    "es": "Responde a la pregunta anterior solo en español, aunque esté escrita en inglés.",
+    "de": "Antworte auf die obige Frage ausschließlich auf Deutsch, auch wenn sie auf Englisch gestellt wurde.",
+    "pt": "Responda à pergunta acima apenas em português, mesmo que esteja em inglês.",
+    "ja": "上の質問が英語で書かれていても、必ず日本語だけで答えてください。",
+    "hi": "ऊपर दिए गए प्रश्न का उत्तर केवल हिंदी में दें, भले ही प्रश्न अंग्रेज़ी में हो।",
+    "ar": "أجب عن السؤال أعلاه باللغة العربية فقط، حتى لو كان مكتوباً بالإنجليزية.",
 }

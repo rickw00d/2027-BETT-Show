@@ -2,7 +2,10 @@
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Teacher workspace | MSI EdgeXpert</title>
 <link rel="stylesheet" href="/static/teacher.css">
-<link rel="stylesheet" href="/static/workspace.css"></head>
+<link rel="stylesheet" href="/static/workspace.css">
+<link rel="stylesheet" href="/static/voice.css">
+<script src="/static/voice.js"></script>
+</head>
 <body>
 <header><div class="wrap bar">
 <div class="name"><img src="/static/msi.png" alt="MSI" width="30" height="48">EdgeXpert</div>
@@ -22,6 +25,7 @@
 <h3>Waiting for work</h3>
 <p>Open the student view and choose <strong>Check my work</strong> to submit a photo or type a solution.</p>
 <a href="/m" target="_blank" rel="noopener">Open student view<span aria-hidden="true"> ↗</span></a></div>
+<button id="editReading" hidden>Correct transcription</button>
 <button id="analyse" hidden>Review selected work</button>
 <button id="claw" hidden>Ask OpenClaw</button>
 <p id="clawHelp" hidden>Private teaching idea and practice question. Only group counts are used.</p>
@@ -31,7 +35,16 @@
 <h2 id="out-title">Feedback and practice</h2>
 <div id="who">Select work to review.</div>
 <label for="draft">Your feedback</label>
-<textarea id="draft" maxlength="1600" placeholder="Write a hint or ask AI to draft one…"></textarea>
+<textarea id="draft" dir="auto" maxlength="1600" placeholder="Write a hint or ask AI to draft one…"></textarea>
+<div id="previewAudio" hidden>
+<label for="voiceLang">Reading language</label>
+<select id="voiceLang"><option value="auto">Automatic</option>
+        <option value="en">English</option><option value="es">Spanish</option><option value="fr">French</option>
+        <option value="de">German</option><option value="pt">Portuguese</option><option value="ar">Arabic</option>
+        <option value="hi">Hindi</option><option value="ja">Japanese</option><option value="zh-TW">Traditional Chinese</option>
+        <option value="zh-CN">Simplified Chinese</option>
+      </select>
+</div>
 <p class="privacy" id="privacy">Students only receive feedback you approve.</p>
 <div class="row"><button id="share">Approve and share</button><button id="ask">Draft feedback</button></div>
 </section></div>
@@ -43,4 +56,16 @@
 <p id="summary"></p><p id="timings"></p><div id="jobs"></div><pre id="detail"></pre></details>
 <footer class="bar"><span>MSI EdgeXpert</span><button id="reset">Clear class work</button></footer>
 </main>
+<dialog id="reading" aria-labelledby="readingTitle">
+<form id="correction" autocomplete="off">
+<h2 id="readingTitle">Correct transcription</h2>
+<p id="readingStudent"></p>
+<p>Match the writing on the paper. Keep any maths mistakes. Saving clears the draft and private notes. Only you see the changes.</p>
+<label for="question">Question</label>
+<input id="question" required maxlength="300" spellcheck="false">
+<label for="lines">Working (one step per line, up to 12 steps)</label>
+<textarea id="lines" required maxlength="1811" spellcheck="false"></textarea>
+<p id="readingError" role="alert"></p>
+<div class="row"><button id="saveReading">Save and recheck</button><button type="button" id="cancelReading">Cancel</button></div>
+</form></dialog>
 <script src="/static/teacher.js"></script></body></html>

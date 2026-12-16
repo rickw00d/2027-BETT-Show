@@ -8,6 +8,8 @@
 <link rel="stylesheet" href="/static/common.css">
 <link rel="stylesheet" href="/static/student.css">
 <link rel="stylesheet" href="/static/workspace.css">
+<link rel="stylesheet" href="/static/voice.css">
+<script src="/static/voice.js"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -53,7 +55,7 @@
       </div>
     </div>
     <form id="ask">
-      <textarea id="q" rows="1" maxlength="600" placeholder="Ask a question…" aria-label="Your question"></textarea>
+      <textarea id="q" dir="auto" rows="1" maxlength="600" placeholder="Ask a question…" aria-label="Your question"></textarea>
       <button class="btn" id="send" type="submit">Send</button>
     </form>
     <p class="help">AI can make mistakes. Check anything you’re unsure about with your teacher.</p>
@@ -97,6 +99,7 @@ const send = document.getElementById("send");
 const tabs = Array.from(document.querySelectorAll(".tabs button"));
 tabs.forEach((b,index)=>{
   b.onclick=()=>{
+    Voice.stop();
     tabs.forEach(x=>{x.setAttribute("aria-selected",String(x===b));x.tabIndex=x===b?0:-1});
     document.querySelectorAll("main section").forEach(s=>s.classList.toggle("active",s.id===b.dataset.tab));
   };
@@ -124,6 +127,8 @@ function bubble(cls, html) {
 async function ask() {
   const text = q.value.trim();
   if (!text || send.disabled) return;
+  Voice.stop();
+  const language = document.getElementById("lang").value;
   q.value = ""; q.style.height = "auto";
   document.getElementById("welcome").hidden=true;
   bubble("user", Edge.esc(text));
@@ -131,18 +136,30 @@ async function ask() {
   send.disabled = true;
 
   const bot = bubble("bot", '<span class="spinner"></span>');
+  bot.lang = language;
+  bot.dir = "auto";
   let answer = "";
   const render = (meta = "") => { bot.innerHTML = Edge.md(answer) + meta; chat.scrollTop = chat.scrollHeight; };
   try {
     await Edge.streamPost("/api/tutor", {
       session_id: sid, messages: history.slice(-12),
-      level: document.getElementById("level").value, lang: document.getElementById("lang").value,
+      level: document.getElementById("level").value, lang: language,
     }, (ev, data) => {
       if (ev === "queued") bot.innerHTML = `<span class="spinner"></span> <span class="meta">Lots of learners right now: you're in the queue…</span>`;
       else if (ev === "thinking" && !answer) bot.innerHTML = `<span class="spinner"></span> <span class="meta">Thinking…</span>`;
       else if (ev === "token") { answer += data.text; render(); }
       else if (ev === "replace") { answer = data.text; render(); }
-      else if (ev === "done") render('<div class="meta">AI tutor</div>');
+      else if (ev === "done") {
+        render();
+        const passage = bot.innerText;
+        const voiceLang = data.safety ? "en" : language;
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        meta.textContent = "AI tutor";
+        bot.append(meta);
+        if (passage.trim()) Voice.add(bot, () => passage, voiceLang);
+        chat.scrollTop = chat.scrollHeight;
+      }
       else if (ev === "error") { answer = data.message; render(); }
     });
   } catch (e) {
@@ -156,6 +173,7 @@ document.getElementById("photo").onchange = async e => {
   const file = e.target.files[0];
   if (!file) return;
   const result = document.getElementById("result");
+  Voice.clear(result);
   const preview = document.getElementById("preview");
   mode.disabled=e.target.disabled=document.getElementById("submitWork").disabled=true;
   if(preview.src)URL.revokeObjectURL(preview.src);

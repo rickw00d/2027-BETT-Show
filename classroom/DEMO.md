@@ -27,3 +27,20 @@ EdgeXpert 部署需改用實機模型位址與區域網路可達的 PUBLIC_URL�
 3. 展開 Classroom simulation，使用 30 位模擬學生、4 個並行請求，按 Run once。兩台真人加入時可改 28。若同時展示拍照，建議先改為 1 個並行請求。按座位查看模擬答案。Stop 會取消未完成請求。
 4. Class display 顯示真人及模擬的分開統計。模擬圖線採兩次更新間完成的輸出 token 增量，會隨請求完成呈現波動。平均等待只計已開始的任務。Request p95 排除前端排隊。Model on GPU 是 Ollama 記憶體用量。GPU utilisation 為 nvidia-smi 讀值，N/A 代表未取得。
 5. 每輪結束後確認可清除資料再使用 Clear class work。若重開機後 YOLO26 自動啟動，依前節暫停該服務。捷徑不會自行停止其他展示。
+
+## Speaker playback
+
+On Ubuntu, install the system package `libespeak-ng1` for Hindi if missing. Run `./setup-voice.sh` once from the classroom directory with internet access. This installs the Python packages and checks the downloaded Piper files against `voice-models.sha256`. Models in `.bett/voice` stay outside Git. Run `../launch-bett.sh --preflight` to generate a sample in every language before the show.
+
+1. In **Ask the tutor**, select **Reply language**, type a question and choose **Listen** after the response appears. Each reply keeps its original voice when you change languages. Select **Stop** to interrupt it.
+2. For maths, select the language before submitting the photo. Select **Listen to hint** when a hint appears.
+3. In **Teacher workspace**, choose work and write feedback. **Reading language** controls pronunciation. Automatic detection may struggle with very short or mixed passages. Choose the language manually if necessary. Changing the voice does not translate the text.
+4. **Preview aloud** plays the draft on the teacher’s device. Anyone nearby can hear it, so use anonymous demo work. Editing the draft stops playback. Check recipients and choose **Approve and share**. Only the selected students can play that feedback.
+
+The classroom computer generates audio in memory. Playback uses the output of the device running the page. No microphone is needed. A locally installed browser voice can provide backup if the corresponding service voice fails. Traditional and Simplified Chinese share one Mandarin voice. The Japanese and Hindi voices use different synthesis engines and may sound less natural.
+
+The EdgeXpert uses `MULTILINGUAL_TUTOR_MODEL=qwen3.6:35b-a3b-mtp-q4_K_M` for non-English tutor replies. On another host, set this optional variable in `.env` only if the model is installed. Otherwise the default tutor model handles all languages. The English tutor, simulator and photo grader keep their existing configurations.
+
+### Voice credits
+
+[Piper voice models](https://huggingface.co/rhasspy/piper-voices) include Jenny Dioco (English), Chaowen (Mandarin), Davefx (Spanish), Thorsten (German), Faber (Brazilian Portuguese), [SIWIS](https://datashare.is.ed.ac.uk/handle/10283/2353) (French) and [ClArTTS](https://www.clartts.com/) (Arabic). The SIWIS and ClArTTS datasets use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Japanese uses pyopenjtalk-plus and HTS Voice Mei, © 2009–2013 Nagoya Institute of Technology, released by the MMDAgent Project Team under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Hindi uses eSpeak NG.

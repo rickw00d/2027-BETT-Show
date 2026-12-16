@@ -11,6 +11,7 @@
   header .brand { font-size: 30px; }
   .wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; padding: 28px 32px; }
   @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; padding: 16px; } }
+  .wrap > *, #camera { min-width: 0; max-width: 100%; }
   .cam { position: relative; border: 2px solid var(--line); border-radius: 14px; overflow: hidden; background: #000; aspect-ratio: 4/3; }
   .cam video, .cam img { width: 100%; height: 100%; object-fit: contain; display: block; }
   .cam .overlay { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 28px;
@@ -27,6 +28,8 @@
   #tuner .btn { font-size: 14px; padding: 6px 12px; margin-right: 8px; }
   kbd { border: 1px solid var(--border); border-radius: 4px; padding: 0 6px; background: #fff; font-size: .8em; }
 </style>
+<link rel="stylesheet" href="/static/voice.css">
+<script src="/static/voice.js"></script>
 </head>
 <body>
 <header>
@@ -47,7 +50,8 @@
       <button class="btn ghost" id="again" hidden>↺ Try another</button>
       <select id="lang" aria-label="Feedback language">
         <option value="en">English</option><option value="es">Spanish</option><option value="fr">French</option>
-        <option value="de">German</option><option value="ar">Arabic</option><option value="zh-TW">Traditional Chinese</option>
+        <option value="de">German</option><option value="pt">Portuguese</option><option value="ar">Arabic</option>
+        <option value="hi">Hindi</option><option value="ja">Japanese</option><option value="zh-TW">Traditional Chinese</option>
         <option value="zh-CN">Simplified Chinese</option>
       </select>
       <select id="camera" aria-label="Camera"></select>
@@ -80,7 +84,7 @@
 
 <script src="/static/common.js"></script>
 <script src="/static/inbox.js" defer></script>
-<script>let sid = "station-" + Edge.sessionId();</script>
+<script>const newVisitor = () => "station-" + Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,"0")).join(""); let sid = newVisitor();</script>
 <script>
 const video = document.getElementById("video"), frozen = document.getElementById("frozen");
 const overlay = document.getElementById("overlay"), result = document.getElementById("result");
@@ -102,6 +106,7 @@ function updatePreview() {
   const ready = stream && stream.active && video.readyState >= 2 && video.videoWidth && video.videoHeight;
   snap.disabled = !ready || busy || !frozen.hidden;
   if (ready) {
+    video.parentElement.style.aspectRatio = video.videoWidth + "/" + video.videoHeight;
     const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
     cameraStatus.textContent = "Camera · " + video.videoWidth + " × " + video.videoHeight +
       " px · Image for checking · " + Math.round(video.videoWidth * scale) + " × " + Math.round(video.videoHeight * scale) + " px";
@@ -250,7 +255,9 @@ async function check() {
 
 function reset() {
   if (busy) return;
-  sid = "station-" + Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,"0")).join("");
+  Voice.stop();
+  sid = newVisitor();
+  document.getElementById("inbox").textContent="";
   document.getElementById("inbox").hidden=true;
   frozen.removeAttribute("src");
   frozen.hidden = true; video.hidden = false; again.hidden = true; updatePreview();
@@ -266,6 +273,7 @@ function toggleTuner() {
 }
 document.getElementById("tunerBtn").onclick = toggleTuner;
 document.addEventListener("keydown", e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.tagName === "INPUT" || e.target.tagName === "BUTTON") return;
   // 下拉選單有焦點時，方向鍵/空白鍵留給選單；字母快捷鍵仍可用
   if (e.code === "Space" && e.target.tagName !== "SELECT") { e.preventDefault(); frozen.hidden ? check() : reset(); }
