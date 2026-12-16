@@ -14,6 +14,10 @@ All three modes use the same EdgeXpert worker, model and in-memory classroom. Lo
 | [Intranet](INSTALL.md#3-optional-intranet-and-automatic-startup) | LAN address on port 8001 | On the host |
 | [Internet via Cloudflare Tunnel](INSTALL.md#internet-mode) | HTTPS hostname with a classroom code | HTTPS `/teacher` with a separate password |
 
+### Internet mode architecture
+
+![A teacher PC, student phone and tablet connect over HTTPS through Cloudflare Tunnel to the MSI EdgeXpert, which hosts the frontend, backend and local AI model.](docs/images/classroom-architecture.png)
+
 Internet mode is opt-in. Cloudflare processes traffic, including uploaded images. Never point a public route directly at port 8001 or Ollama.
 
 ## Set up or run the demo
