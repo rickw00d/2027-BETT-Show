@@ -4,6 +4,18 @@ Visitors can ask an AI tutor for a hint, photograph handwritten maths and listen
 
 [Visitor video](Bett-2027-Multilingual-Visitor-Demo.mp4) · [Presentation brief](BETT_2027_BRIEF.md) · [GB10 measurements](evidence/gb10-classroom.csv)
 
+## Choose where to connect
+
+All three modes use the same EdgeXpert worker, model and in-memory classroom. Local and LAN use continue without internet. Use anonymous demonstration work only.
+
+| Mode | Student and display | Teacher |
+| --- | --- | --- |
+| [Local](INSTALL.md#2-install-locally) | `http://127.0.0.1:8001/m` and `/wall` | On the host |
+| [Intranet](INSTALL.md#3-optional-intranet-and-automatic-startup) | LAN address on port 8001 | On the host |
+| [Internet via Cloudflare Tunnel](INSTALL.md#internet-mode) | HTTPS hostname with a classroom code | HTTPS `/teacher` with a separate password |
+
+Internet mode is opt-in. Cloudflare processes traffic, including uploaded images. Never point a public route directly at port 8001 or Ollama.
+
 ## Set up or run the demo
 
 **First installation on Ubuntu** — sign in as the demo user with Git installed and internet access. For one computer, run these commands.

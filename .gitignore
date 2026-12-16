@@ -13,3 +13,6 @@ outputs/
 .claude/
 *.pem
 *.key
+# Cloudflare connector credentials must stay outside the checkout.
+.cloudflared/
+tunnel-token

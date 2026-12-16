@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Join the classroom · MSI EdgeXpert</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7fc;color:#132b48;font:16px/1.5 system-ui,sans-serif;display:grid;min-height:100svh;place-items:center}
+main{width:min(92vw,420px);padding:clamp(22px,5vw,40px);background:white;border:1px solid #dce5ef;border-radius:20px;box-shadow:0 15px 48px #2749760c}
+strong{color:#165db9;letter-spacing:.06em;font-size:14px}h1{font-size:1.7rem;line-height:1.22;margin:20px 0}
+label{display:block;font-weight:600}input,button{width:100%;padding:12px;font:inherit;border:1px solid #96aac2;border-radius:9px;margin:6px 0 12px}
+button{background:#1257b2;color:white;font-weight:650;cursor:pointer;border:0}button:disabled{opacity:.65}small{color:#4e647e}p{color:#a22830;margin:0 0 8px}
+</style>
+<main>
+<strong>MSI EDGEXPERT</strong>
+<h1>Join the classroom</h1>
+<form method="post" action="/join">
+<label for="code">Classroom code</label>
+<input type="password" id="code" maxlength="120" required autocomplete="off" autocapitalize="none">
+<button>Join class</button>
+<p role="alert"></p>
+</form>
+<small>Use anonymous demonstration work only. Close your tabs and sign out when finished.</small>
+</main>
+<script>
+const teacher=location.pathname==="/teacher";
+const form=document.querySelector("form"), field=document.querySelector("input"), button=document.querySelector("button");
+if(teacher){
+ document.querySelector("h1").textContent="Teacher sign-in";
+ document.querySelector("label").textContent="Teacher password";
+ field.autocomplete="current-password";
+ button.textContent="Sign in";
+}
+form.onsubmit=async event=>{
+ event.preventDefault();
+ button.disabled=true;
+ const status=document.querySelector("p");
+ try{
+  const response=await fetch("/join",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({role:teacher?"teacher":"student",code:field.value.trim()})});
+  if(response.status===204){location.reload();return}
+  status.textContent=response.status===429?"Too many attempts. Wait a minute.":"Check your details and try again.";
+ }catch{status.textContent="Connection lost. Please try again."}
+ finally{field.value="";button.disabled=false}
+};
+</script>
+</html>

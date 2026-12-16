@@ -92,6 +92,10 @@ The gateway selects an address on the configured interface at startup. If no add
 
 If the DHCP address changes during use, run `systemctl --user restart bett-intranet`. This preserves classroom state. Rerun the installer after moving the checkout or changing interface or subnet. To remove LAN access while retaining the local classroom, run `systemctl --user disable --now bett-intranet`. To also disable local startup, run `systemctl --user disable bett-classroom`. Lingering is account-wide. Only disable it with `loginctl disable-linger "$USER"` if no other user services need it.
 
+## Internet access
+
+Follow [Internet mode](../INSTALL.md#internet-mode) for an optional authenticated Cloudflare Tunnel. The LAN gateway still rejects teacher requests. Remote teachers sign in through the separate HTTPS gateway. The three modes share one classroom.
+
 ## Other setups
 
 - **Windows rehearsal** — from `classroom`, install `requirements.txt` with Python 3.11, copy `.env.ollama.example` to `.env` on a fresh checkout, keep port 8000 and pull `qwen2.5vl:7b`. Run `start_demo.cmd` with the same Python environment active. See [operator notes](DEMO.md).

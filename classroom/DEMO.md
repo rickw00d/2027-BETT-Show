@@ -14,6 +14,10 @@ Windows 筆電已安裝 Python 3.11、requirements.txt 套件、Ollama 和 qwen2
 
 EdgeXpert 請依 [安裝指南](../INSTALL.md) 設定。內網入口會自動產生學生端網址，保留本機 PUBLIC_URL。遠端 PC 即時攝影需 HTTPS。GB10 本機結果見開發紀錄，多機及斷網待驗證。
 
+### EdgeXpert 外網版
+
+依 [安裝指南](../INSTALL.md#internet-mode) 設定專用 Cloudflare Tunnel。學生與教師使用不同瀏覽器設定檔。學生掃描外網大螢幕的 QR Code 後輸入加入碼。教師在 HTTPS 的 /teacher 輸入教師密碼，確認收件人後才按 Approve and share。結束後前往 /logout 登出，並關閉所有分頁。三種模式共用一間教室，請只用匿名展示資料。網路中斷時改用本機或內網網址。
+
 ### EdgeXpert 本機版
 
 本機使用 http://127.0.0.1:8001/station、/teacher、/m 和 /wall。更新後重新整理已開啟的頁面。若 YOLO26 再次占用攝影機，先確認使用者服務為 yolo-demo.service，再執行 systemctl --user stop yolo-demo.service，按 Retry camera。展示結束後先關閉攝影機分頁，再按需執行 systemctl --user start yolo-demo.service。
