@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from . import config, llm, prompts, safety, maths, assistant
+from . import config, llm, prompts, safety, maths, assistant, feedback
 from .stats import STATS
 
 router = APIRouter()
@@ -276,6 +276,11 @@ class Inbox(BaseModel):
     session_id: str = Field(min_length=1,max_length=64)
 
 
+class PlaybackRequest(Inbox):
+    target: str | None = None
+    original: str | None = Field(default=None, max_length=1600)
+
+
 class Working(Inbox):
     work: str = Field(min_length=3,max_length=500)
 
@@ -291,8 +296,21 @@ async def submit(body: Working):
 
 
 @router.post("/api/inbox")
-async def inbox(body: Inbox):
-    return room.published.get(body.session_id, {"text": ""})
+async def inbox(body: PlaybackRequest):
+    message = room.published.get(body.session_id)
+    if body.target is None:
+        return message or {"text": ""}
+    if body.target not in prompts.LANG_NAMES:
+        raise HTTPException(422, "Select a supported reply language.")
+    if not message or body.original != message["text"]:
+        raise HTTPException(409, "Feedback has changed.")
+    try:
+        reading = await feedback.for_playback(message["text"], body.target)
+    except Exception:
+        raise HTTPException(503, "Translation unavailable. Try again or select another language.") from None
+    if room.published.get(body.session_id) is not message:
+        raise HTTPException(409, "Feedback has changed.")
+    return {"text": reading, "lang": body.target}
 
 
 class Run(BaseModel):

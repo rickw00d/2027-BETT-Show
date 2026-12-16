@@ -68,8 +68,12 @@ def mandarin():
             self.convert = OpenCC("t2s").convert
 
         def g2p(self, sentence):
-            tones = lazy_pinyin(sentence, style=Style.TONE3, neutral_tone_with_five=True,
+            tones = lazy_pinyin(sentence, style=Style.TONE3, neutral_tone_with_five=True, tone_sandhi=True,
                                 errors=lambda s: [""] * len(s))
+            # Neutral 一 in verb reduplications, e.g. 想一想.
+            for i in range(1, len(tones)-1):
+                if sentence[i] == "一" and sentence[i-1] == sentence[i+1] and tones[i-1]:
+                    tones[i] = "yi5"
             return [[tone or None for tone in tones]]
 
         def phonemize(self, text):
@@ -97,7 +101,12 @@ def spoken(text, lang="en"):
     table = {ord(k): " "+v+" " for k, v in zip("=+−×÷²³", WORDS[code])}
     if code == "zh":
         names = "诶 比 西 迪 伊 艾弗 吉 艾尺 爱 杰 开 艾勒 艾姆 恩 欧 皮 丘 阿尔 艾丝 提 优 维 达不溜 艾克斯 歪 贼德".split()
-        text = re.sub("[a-zA-Z]", lambda m: names[ord(m[0].lower())-97], text)
+        text = re.sub(r"(^|[=+×÷(（，：])\s*−\s*(?=\d)", r"\1负", text)
+        # Read single algebra variables by name. Never spell out English prose.
+        text = re.sub(r"(?<![a-zA-Z])[a-zA-Z](?![a-zA-Z])",
+                      lambda m: names[ord(m[0].lower())-97], text)
+        text = re.sub(r"\^([23])(?!\d)", lambda m: "²" if m[1]=="2" else "³", text)
+        return re.sub(r"(?<![A-Za-z])\s+|\s+(?![A-Za-z])", "", text.translate(table))
     return " ".join(text.translate(table).split())
 
 
@@ -106,7 +115,16 @@ def synthesise(text, lang="en"):
     line = spoken(text, lang)
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as wav:
-        if code == "ja":
+        if code == "zh":
+            from piper_tts import SynthesisConfig
+            config = SynthesisConfig(length_scale=0.97, noise_scale=0.42, noise_w_scale=0.27)
+            wav.setparams((1, 2, 22050, 0, "NONE", ""))
+            for fragment in re.split(r"([a-zA-Z]{2,}(?: [a-zA-Z]{2,})*)", line):
+                if not any(c.isalnum() for c in fragment):
+                    continue
+                model = "en" if fragment.isascii() and fragment.replace(" ", "").isalpha() else "zh"
+                speaker(model).synthesize_wav(fragment, wav, syn_config=config, set_wav_format=False)
+        elif code == "ja":
             import pyopenjtalk
             signal, rate = pyopenjtalk.tts(line)
             wav.setparams((1, 2, rate, 0, "NONE", ""))

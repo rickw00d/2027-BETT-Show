@@ -34,8 +34,9 @@ On Ubuntu, install the system package `libespeak-ng1` for Hindi if missing. Run 
 
 1. In **Ask the tutor**, select **Reply language**, type a question and choose **Listen** after the response appears. Each reply keeps its original voice when you change languages. Select **Stop** to interrupt it.
 2. For maths, select the language before submitting the photo. Select **Listen to hint** when a hint appears.
-3. In **Teacher workspace**, choose work and write feedback. **Reading language** controls pronunciation. Automatic detection may struggle with very short or mixed passages. Choose the language manually if necessary. Changing the voice does not translate the text.
+3. In **Teacher workspace**, choose work and write feedback. **Preview language** controls the teacher’s preview. Automatic detection may struggle with very short or mixed passages. Choose the language manually if necessary. Changing the voice does not translate the text.
 4. **Preview aloud** plays the draft on the teacher’s device. Anyone nearby can hear it, so use anonymous demo work. Editing the draft stops playback. Check recipients and choose **Approve and share**. Only the selected students can play that feedback.
+5. Students choose **Reply and playback language** or the camera station’s language menu. **Listen to feedback** uses the current student selection, even for an earlier message. When translation is needed, the classroom computer translates the approved text on demand. Compare the labelled AI translation with **Original teacher feedback** if unsure. Changing language stops playback. Select **Listen to feedback** again to hear the new language.
 
 The classroom computer generates audio in memory. Playback uses the output of the device running the page. No microphone is needed. A locally installed browser voice can provide backup if the corresponding service voice fails. Traditional and Simplified Chinese share one Mandarin voice. The Japanese and Hindi voices use different synthesis engines and may sound less natural.
 

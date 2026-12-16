@@ -29,7 +29,7 @@
         <option value="secondary" selected>Secondary (11–16)</option>
         <option value="sixth">Sixth form (16–18)</option>
       </select></label>
-      <label>Reply language<select id="lang" aria-label="Language">
+      <label>Reply and playback language<select id="lang" aria-label="Language">
         <option value="en">English</option><option value="es">Spanish</option><option value="fr">French</option>
         <option value="de">German</option><option value="pt">Portuguese</option><option value="ar">Arabic</option>
         <option value="hi">Hindi</option><option value="ja">Japanese</option><option value="zh-TW">Traditional Chinese</option>
@@ -39,21 +39,16 @@
   </div>
   <aside id="inbox" hidden role="status"></aside>
   <section id="tutor" class="panel active" role="tabpanel" aria-labelledby="askTab">
-    <div id="chat" role="log" aria-label="Tutor conversation">
-      <div id="welcome">
-        <div>
-          <h2>What would you like to learn?</h2>
-          <p>Ask a question or choose an example for a hint from your AI tutor.</p>
-          <div class="chips">
-            <button>How do I solve 3x + 7 = 22?</button>
-            <button>Why is the sky blue?</button>
-            <button>Help me plan a climate essay</button>
-            <button>How do plants make food?</button>
-          </div>
-        </div>
-        <img src="/static/student-globe.png" alt="">
+    <div id="welcome">
+      <div>
+        <h2>What would you like to learn?</h2>
+        <p>Ask a question or choose an example for a hint from your AI tutor.</p>
+        <div class="chips" role="group" aria-label="Example questions" aria-live="polite" aria-atomic="true"></div>
       </div>
+      <img src="/static/student-globe.png" alt="">
     </div>
+    <button type="button" id="moreQuestions" aria-controls="welcome">Show more questions</button>
+    <div id="chat" role="log" aria-label="Tutor conversation"></div>
     <form id="ask">
       <textarea id="q" dir="auto" rows="1" maxlength="600" placeholder="Ask a question…" aria-label="Your question"></textarea>
       <button class="btn" id="send" type="submit">Send</button>
@@ -86,6 +81,7 @@
     </div>
   </section>
 </main>
+<script src="/static/questions.js"></script>
 <script src="/static/common.js"></script>
 <script src="/static/inbox.js" defer></script>
 <script>
@@ -112,7 +108,32 @@ tabs.forEach((b,index)=>{
 const mode=document.getElementById("reviewMode");
 mode.onchange=()=>document.getElementById("photoAction").textContent=mode.checked?"Choose a photo to send to my teacher":"Choose a photo for an AI check";
 
-document.querySelectorAll(".chips button").forEach(b => b.onclick = () => { q.value = b.textContent; ask(); });
+const level = document.getElementById("level");
+const welcome = document.getElementById("welcome");
+const chips = welcome.querySelector(".chips");
+function showExamples() {
+  chips.replaceChildren(...nextQuestions(level.value).map(question => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = question;
+    button.disabled = send.disabled;
+    button.onclick = () => ask(question);
+    return button;
+  }));
+  welcome.hidden = false;
+}
+level.addEventListener("change", showExamples);
+document.getElementById("moreQuestions").onclick = () => {
+  showExamples();
+  welcome.scrollIntoView({block:"nearest"});
+};
+showExamples();
+
+function setSending(value) {
+  send.disabled = value;
+  for (const button of chips.children) button.disabled = value;
+}
+
 q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); } });
 q.addEventListener("input", () => { q.style.height = "auto"; q.style.height = q.scrollHeight + "px"; });
 document.getElementById("ask").onsubmit = e => { e.preventDefault(); ask(); };
@@ -124,16 +145,16 @@ function bubble(cls, html) {
   return d;
 }
 
-async function ask() {
-  const text = q.value.trim();
+async function ask(example) {
+  const text = example ?? q.value.trim();
   if (!text || send.disabled) return;
   Voice.stop();
   const language = document.getElementById("lang").value;
-  q.value = ""; q.style.height = "auto";
-  document.getElementById("welcome").hidden=true;
+  if (!example) { q.value = ""; q.style.height = "auto"; }
+  welcome.hidden = true;
   bubble("user", Edge.esc(text));
   history.push({ role: "user", content: text });
-  send.disabled = true;
+  setSending(true);
 
   const bot = bubble("bot", '<span class="spinner"></span>');
   bot.lang = language;
@@ -143,7 +164,7 @@ async function ask() {
   try {
     await Edge.streamPost("/api/tutor", {
       session_id: sid, messages: history.slice(-12),
-      level: document.getElementById("level").value, lang: language,
+      level: level.value, lang: language,
     }, (ev, data) => {
       if (ev === "queued") bot.innerHTML = `<span class="spinner"></span> <span class="meta">Lots of learners right now: you're in the queue…</span>`;
       else if (ev === "thinking" && !answer) bot.innerHTML = `<span class="spinner"></span> <span class="meta">Thinking…</span>`;
@@ -166,7 +187,8 @@ async function ask() {
     answer = "Sorry, I couldn't reach the tutor. " + e.message; render();
   }
   if (answer) history.push({ role: "assistant", content: answer });
-  send.disabled = false; if(document.getElementById("tutor").classList.contains("active")) q.focus({preventScroll:true});
+  setSending(false);
+  if(document.getElementById("tutor").classList.contains("active")) q.focus({preventScroll:true});
 }
 
 document.getElementById("photo").onchange = async e => {

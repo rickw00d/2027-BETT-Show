@@ -94,18 +94,24 @@ const Voice = (() => {
     status.setAttribute("role", "status");
     group.append(button, status);
     parent.append(group);
-    button.onclick = () => {
+    button.onclick = async () => {
       const toggle = current?.button === button;
       stop();
       if (toggle) return;
-      const text = getText().trim().replace(/\s+/g, " ");
-      if (!text) return;
       const language = typeof lang === "function" ? lang() : lang;
-      current = {button, label, status, parts:chunks(text), lang:language,
-                 controller:new AbortController()};
+      const job = {button, label, status, lang:language, controller:new AbortController()};
+      current = job;
       button.textContent = "Stop";
       button.setAttribute("aria-pressed", "true");
-      next(current);
+      status.textContent = "Preparing playback…";
+      try {
+        const text = await getText(job.controller.signal);
+        if (current !== job) return;
+        job.parts = chunks(text.trim().replace(/\s+/g, " "));
+        next(job);
+      } catch {
+        if (current === job) stop("Could not prepare this language. Try again or change the language.");
+      }
     };
     return button;
   }

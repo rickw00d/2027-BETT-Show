@@ -12,11 +12,9 @@ import json
 import re
 import time
 from contextlib import asynccontextmanager
-from functools import lru_cache
 from pathlib import Path
 
 import httpx
-from opencc import OpenCC
 import qrcode
 import qrcode.image.svg
 from fastapi import FastAPI, HTTPException
@@ -28,6 +26,7 @@ from . import config, llm, prompts, safety, maths
 from .stats import STATS, hardware_loop
 from .room import room, router
 from .voice import router as voice_router
+from .feedback import feedback_text
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 
@@ -121,17 +120,6 @@ async def info():
 
 def sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
-
-
-@lru_cache(maxsize=2)
-def chinese_converter(lang):
-    return OpenCC({"zh-CN": "t2s", "zh-TW": "s2tw"}[lang])
-
-
-def feedback_text(text, lang):
-    if lang in ("zh-CN", "zh-TW") and isinstance(text, str):
-        return chinese_converter(lang).convert(text)
-    return text
 
 
 class ChatMessage(BaseModel):
