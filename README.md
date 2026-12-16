@@ -8,6 +8,8 @@ Visitors can ask an AI tutor for a hint, photograph handwritten maths and listen
 
 **First installation** — follow the [EdgeXpert installation guide](classroom/README.md). It covers Python 3.11, Ollama, offline speech, camera checks and a first rehearsal. Use anonymous demonstration work only.
 
+**Intranet at boot** — [Enable the student and display pages with systemd](classroom/README.md#intranet-at-boot). Teacher controls stay on the host.
+
 **Already installed** — from the repository root on EdgeXpert, run these commands in a terminal. Review any preflight warnings before launching.
 
 ```bash

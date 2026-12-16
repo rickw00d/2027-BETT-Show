@@ -66,15 +66,29 @@ If launch fails, inspect `classroom/.bett/server.log` and check port 8001. The l
 
 ## Local network
 
-The launcher binds to loopback. For an isolated demonstration network, restrict inbound TCP 8001 to the approved visitor subnet at the host firewall first. Keep Ollama private. Set `PUBLIC_URL` in `classroom/.env` to the host's reachable LAN address including port 8001, without a page path. This controls the QR link. It does not change the bind address.
+### Intranet at boot
 
-When port 8001 is free, use this command from `classroom/` instead of the local launcher.
+The normal launcher stays on loopback. For a trusted exhibition LAN, install the optional gateway after completing the local setup. Use anonymous demonstration data only. HTTP traffic is unencrypted and anyone in the allowed subnet can use the student APIs. First restrict inbound TCP 8001 to the approved subnet at the host firewall. Keep Ollama on loopback and confirm its service starts at boot.
+
+Run from `classroom/` as the demo user on Ubuntu with systemd. Replace the example interface and private IPv4 network with the approved values from the host. The installer checks for a matching address and enables user lingering, so this account’s enabled user services can run before login and after logout.
 
 ```bash
-.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8001 --workers 1 --no-proxy-headers
+ip -4 route
+systemctl is-enabled ollama
+./deploy/install-intranet.sh eth0 192.168.50.0/24
+systemctl --user is-enabled bett-classroom bett-intranet
 ```
 
-On another device, append `/m` or `/wall` to the LAN URL. Keep teacher controls on the host via loopback. Use localhost on the camera host or HTTPS for remote live camera access. On plain LAN HTTP use the photo file picker. Do not expose the classroom on the public internet.
+Installation leaves running sessions alone. Both units start on the next boot. To start immediately **when both ports are free**, run `systemctl --user start bett-intranet`. This also starts the single classroom worker. Stopping a previous classroom clears in-memory work and feedback.
+
+```bash
+systemctl --user status bett-classroom bett-intranet
+journalctl --user -u bett-intranet -b -n 30
+```
+
+The gateway selects an address on the configured interface at startup. If no address matches, systemd retries every ten seconds. The journal shows the student URL. Open `http://HOST_IP:8001/m` and `http://HOST_IP:8001/wall` from a second device. The LAN display provides the student QR code. Keep using [Teacher](http://127.0.0.1:8001/teacher) locally. For remote cameras use photo upload or provide HTTPS for live preview.
+
+If the DHCP address changes during use, run `systemctl --user restart bett-intranet`. This preserves classroom state. Rerun the installer after moving the checkout or changing interface or subnet. To remove LAN access while retaining the local classroom, run `systemctl --user disable --now bett-intranet`. To also disable local startup, run `systemctl --user disable bett-classroom`. Lingering is account-wide. Only disable it with `loginctl disable-linger "$USER"` if no other user services need it.
 
 ## Other setups
 
