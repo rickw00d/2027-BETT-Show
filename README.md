@@ -6,9 +6,15 @@ Visitors can ask an AI tutor for a hint, photograph handwritten maths and listen
 
 ## Set up or run the demo
 
-**First installation** — follow the [EdgeXpert installation guide](classroom/README.md). It covers Python 3.11, Ollama, offline speech, camera checks and a first rehearsal. Use anonymous demonstration work only.
+**First installation on Ubuntu** — sign in as the demo user with Git installed and internet access. For one computer, run these commands.
 
-**Intranet at boot** — [Enable the student and display pages with systemd](classroom/README.md#intranet-at-boot). Teacher controls stay on the host.
+```bash
+git clone https://github.com/rickw00d/2027-BETT-Show.git
+cd 2027-BETT-Show
+./install-bett.sh
+```
+
+For **intranet access and automatic startup**, follow the [installation guide](INSTALL.md#3-optional-intranet-and-automatic-startup) before running the last command. The guide covers prerequisites, firewall rules, cold boot checks, updates and recovery. Use anonymous demonstration work only. See the [manual setup](classroom/README.md) for alternative configurations.
 
 **Already installed** — from the repository root on EdgeXpert, run these commands in a terminal. Review any preflight warnings before launching.
 
@@ -17,7 +23,7 @@ Visitors can ask an AI tutor for a hint, photograph handwritten maths and listen
 ./launch-bett.sh
 ```
 
-The launcher opens the teacher page and reuses a running classroom on port 8001. Use `./launch-bett.sh --serve` to run without opening a browser. Keep the terminal open while hosting the demo.
+The launcher opens the teacher page and reuses a running classroom on port 8001. Use `./launch-bett.sh --serve` to run without opening a browser. Keep the terminal open when hosting from the interactive launcher. Managed systemd services run independently.
 
 | Page on the EdgeXpert | What to try |
 | --- | --- |

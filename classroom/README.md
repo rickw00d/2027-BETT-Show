@@ -1,5 +1,7 @@
 # Install the BETT classroom on EdgeXpert
 
+For the automated Ubuntu installation, see [INSTALL.md](../INSTALL.md). The steps below describe the manual alternative.
+
 Use the Ollama setup below for the exhibition. The classroom launcher listens on port **8001** and connects to Ollama on **11434**. The Windows and simulated setups at the end use different ports.
 
 ## 1. Prepare the host
@@ -79,7 +81,7 @@ systemctl is-enabled ollama
 systemctl --user is-enabled bett-classroom bett-intranet
 ```
 
-Installation leaves running sessions alone. Both units start on the next boot. To start immediately **when both ports are free**, run `systemctl --user start bett-intranet`. This also starts the single classroom worker. Stopping a previous classroom clears in-memory work and feedback.
+Installation leaves running sessions alone. Both units start on the next boot. To start immediately **when port 8001 is free on both addresses**, run `systemctl --user start bett-intranet`. This also starts the single classroom worker. Stopping a previous classroom clears in-memory work and feedback.
 
 ```bash
 systemctl --user status bett-classroom bett-intranet

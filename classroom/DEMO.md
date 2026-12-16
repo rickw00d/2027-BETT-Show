@@ -12,7 +12,7 @@ Windows 筆電已安裝 Python 3.11、requirements.txt 套件、Ollama 和 qwen2
 
 單份作業符合 a(x+b)=c 展開後常數漏乘的指定格式時，採用規則式提示並在教師頁標示。其他題型和多份作業分析仍需老師核對。
 
-EdgeXpert 部署需改用實機模型位址與區域網路可達的 PUBLIC_URL，攝影機若在遠端 PC 需 HTTPS。GB10 本機結果見開發紀錄，多機及斷網待驗證。
+EdgeXpert 請依 [安裝指南](../INSTALL.md) 設定。內網入口會自動產生學生端網址，保留本機 PUBLIC_URL。遠端 PC 即時攝影需 HTTPS。GB10 本機結果見開發紀錄，多機及斷網待驗證。
 
 ### EdgeXpert 本機版
 
@@ -22,7 +22,7 @@ EdgeXpert 部署需改用實機模型位址與區域網路可達的 PUBLIC_URL�
 
 ### P0 展示順序
 
-1. 從 Ubuntu 應用程式選單或桌面開啟 BETT Classroom。啟動器檢查 Ollama 和模型，若 8001 已有教室服務便沿用。需要時開啟 Camera 或 Class display。
+1. 從專案根目錄執行 `./launch-bett.sh`，或在開機服務啟動後開啟 http://127.0.0.1:8001/teacher。啟動器檢查 Ollama 和模型，若 8001 已有教室服務便沿用。需要時開啟 Camera 或 Class display。
 2. 以 Student view 輸入匿名方程式並送審。在教師頁勾選經 SymPy 驗算的作業，選 Review selected work 查看出錯步驟。Ask OpenClaw 以三個匿名數量產生私密活動與練習題，不會自動帶入 Your feedback。請先核對內容，確定收件人再按 Approve and share。若助理無法使用，仍可手動編寫。
 3. 展開 Classroom simulation，使用 30 位模擬學生、4 個並行請求，按 Run once。兩台真人加入時可改 28。若同時展示拍照，建議先改為 1 個並行請求。按座位查看模擬答案。Stop 會取消未完成請求。
 4. Class display 顯示真人及模擬的分開統計。模擬圖線採兩次更新間完成的輸出 token 增量，會隨請求完成呈現波動。平均等待只計已開始的任務。Request p95 排除前端排隊。Model on GPU 是 Ollama 記憶體用量。GPU utilisation 為 nvidia-smi 讀值，N/A 代表未取得。
