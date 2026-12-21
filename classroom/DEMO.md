@@ -12,11 +12,13 @@ Windows 筆電已安裝 Python 3.11、requirements.txt 套件、Ollama 和 qwen2
 
 單份作業符合 a(x+b)=c 展開後常數漏乘的指定格式時，採用規則式提示並在教師頁標示。其他題型和多份作業分析仍需老師核對。
 
-EdgeXpert 請依 [安裝指南](../INSTALL.md) 設定。內網入口會自動產生學生端網址，保留本機 PUBLIC_URL。遠端 PC 即時攝影需 HTTPS。GB10 本機結果見開發紀錄，多機及斷網待驗證。
+EdgeXpert 請依 [安裝指南](../INSTALL.md#internet-mode) 設定專用 Cloudflare Tunnel。三種模式共用一間教室，請只用匿名展示資料。
 
-### EdgeXpert 外網版
-
-依 [安裝指南](../INSTALL.md#internet-mode) 設定專用 Cloudflare Tunnel。學生與教師使用不同瀏覽器設定檔。學生掃描外網大螢幕的 QR Code 後輸入加入碼。教師在 HTTPS 的 /teacher 輸入教師密碼，確認收件人後才按 Approve and share。結束後前往 /logout 登出，並關閉所有分頁。三種模式共用一間教室，請只用匿名展示資料。網路中斷時改用本機或內網網址。
+1. 教師在 HTTPS 的 `/teacher` 登入，開啟 **Settings**。在 **Generate code** 下方找到 **Scan to join**，按 **Show full screen**。這張 QR Code 含有效加入碼，請只向受邀訪客展示。
+2. 每位學生用自己的手機相機掃描，開啟瀏覽器後確認加入碼已自動填入，按 **Join class**。若使用外網大螢幕的 QR Code 或 **Copy link**，須手動輸入加入碼。
+3. 學生加入後按 **Back to Settings**，切回教師分頁。確認畫面隱私及收件人後才按 **Approve and share**。
+4. 換組時按 **Generate code**，再按 **Save classroom code** 並確認。新碼儲存成功後，舊邀請才會失效。只登出學生會保留原加入碼。
+5. 展示結束後前往 `/logout` 登出並關閉所有分頁。網路中斷時改用本機或內網網址。
 
 ### EdgeXpert 本機版
 

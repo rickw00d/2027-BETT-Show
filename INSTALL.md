@@ -122,14 +122,31 @@ The gateway keeps sessions in memory for up to one hour for teachers or four hou
 
 After installing Internet mode, open **Settings** in the teacher navigation bar. It opens a separate tab so you can keep your draft open. For remote access, sign in as a teacher at `https://classroom.example.org/settings` using your own hostname. On the host, [local settings](http://127.0.0.1:8010/settings) require the internet gateway to be running and the current teacher password for each change. Students cannot use these controls.
 
-- **Student sign-in** shows a shareable URL and QR code. Share the classroom code separately.
-- **Generate code** creates a candidate. Use **Show** to check a manually entered code. Choose **Copy code**, then **Save classroom code** and confirm. Only share the new code after you see the success message. Manual codes must contain 12–120 characters. Saving signs out all online student sessions, including displays and camera stations.
+- **Scan to join** uses the current saved code. Follow the [single-monitor instructions](#phone-sign-in-with-one-monitor) to invite students.
+- **Generate code** creates a candidate. Use **Show** to check a manually entered code. Use **Copy code** if you need a manual backup. Choose **Save classroom code** and confirm. Only share the new code after you see the success message. Manual codes must contain 12–120 characters. Saving signs out all online student sessions, including displays and camera stations.
 - **Sign out all online students** preserves the current code. Students can rejoin with it.
 - **Change password** requires the current password and a distinct new password of 32–120 characters entered twice. Other online teachers must sign in again. A change from the host signs out all online teachers.
 
-Keep the teacher password and classroom code distinct. Avoid leading or trailing spaces. **Copy link** and the QR code contain only the student URL. The code field starts blank. To retrieve the existing code privately, follow [Sign in and test](#sign-in-and-test).
+Keep the teacher password and classroom code distinct. Avoid leading or trailing spaces. **Copy link** and the **class display** QR contain only the student URL. The new code field in Settings starts blank. To retrieve the existing code privately, follow [Sign in and test](#sign-in-and-test).
 
 Changes take effect immediately and survive gateway restarts. No classroom restart is needed. Local and LAN users stay connected. Signing out does not clear class work, but a new sign-in starts a different inbox.
+
+### Phone sign-in with one monitor
+
+The invitation QR is part of Internet mode. It works with the existing tunnel and needs no extra public route. For an existing installation upgrading to this release, pull the update from a clean checkout with `git pull --ff-only origin main`, then run `systemctl --user restart bett-internet` between sessions. This reloads the gateway and signs out online users. Refresh the teacher tab. A fresh installation already includes this feature.
+
+1. **Prepare privately.** Verify the public student page opens from a phone on mobile data. Open **Settings** on the teacher computer. The QR code below **Generate code** works even when the new code field is blank. Generating or typing a draft leaves the current invitation active until you save.
+2. **Invite the group.** Select **Show full screen**. Each student scans the same QR code with their phone camera and opens the link in their browser. On a signed-out phone, check that **Classroom code** is already filled in and masked. Tap **Join class** to enter. A phone that is already signed in may go straight to the workspace.
+3. **Check the session.** Have two students join on separate phones and send one test question each. Select **Back to Settings** on the teacher monitor and return to the teacher tab. Keep private work out of view while visitors can see the monitor.
+4. **Change groups.** Save a different code to invalidate the previous invitation. Verify a new scan works and the previous code is rejected. **Sign out all online students** alone leaves the same invitation valid.
+
+| What you see | What to do |
+| --- | --- |
+| A blank code field on the phone | Scan the QR in **Settings**. The public display QR and **Copy link** carry only the URL. If the scanner drops the part after `#`, open the original scan in the phone browser or enter the saved code manually. |
+| The phone rejects the prefilled code | Refresh Settings and rescan after the teacher has saved the new code. A screenshot of the previous invitation can contain an expired code. |
+| The invitation is missing or the phone cannot connect | Sign in again as a teacher and check the gateway and tunnel below. Local Settings can work while the public hostname is unreachable. |
+
+The invitation includes the classroom code in the URL fragment. The login page clears the fragment from the address bar after reading it. A camera app may retain the scanned link. Keep invitation screenshots and full scan URLs out of public documents, chat and Git.
 
 ### Cloudflare troubleshooting
 

@@ -12,6 +12,7 @@ import secrets
 import time
 import tempfile
 from collections import OrderedDict
+from urllib.parse import urlencode
 
 import httpx
 import qrcode
@@ -93,17 +94,26 @@ def replace_secret(folder, name, value):
             tmp.unlink(missing_ok=True)
 
 
+def invitation_qr(origin, student):
+    # The browser consumes this fragment locally, without sending it in the HTTP request.
+    target = origin + "/m#" + urlencode({"code": student})
+    image = io.BytesIO()
+    qrcode.make(target, image_factory=qrcode.image.svg.SvgPathImage, border=4).save(image)
+    return image.getvalue()
+
+
 def gateway(host, teacher, student, transport=None, *, folder=None):
     origin = "https://" + hostname(host)
     login = Path(__file__).with_name("join.html").read_text()
     qr = io.BytesIO()
     qrcode.make(origin + "/m", image_factory=qrcode.image.svg.SvgPathImage, border=1).save(qr)
+    invitation = invitation_qr(origin, student)
     sessions = OrderedDict()
     limits = Limits()
     salt = secrets.token_bytes(32)
 
     def settings(data, key, local):
-        nonlocal teacher, student
+        nonlocal teacher, student, invitation
         if not local and sessions.get(key, ("", 0))[0] != "teacher":
             return Response(status_code=403)
         action = data.get("action")
@@ -129,13 +139,15 @@ def gateway(host, teacher, student, transport=None, *, folder=None):
             try:
                 if folder is None or credentials(folder) != (teacher, student):
                     return JSONResponse({"detail": "Settings have changed. Restart the gateway."}, status_code=409)
+                if action == "student":
+                    next_invitation = invitation_qr(origin, encoded)
                 replace_secret(folder, action, encoded)
             except (OSError, ValueError):
                 return JSONResponse({"detail": "Could not save settings. Check file permissions."}, status_code=503)
             if action == "teacher":
                 teacher = encoded
             else:
-                student = encoded
+                student, invitation = encoded, next_invitation
         affected = "teacher" if action == "teacher" else "student"
         for token, (role, _) in list(sessions.items()):
             if role == affected and (local or token != key):
@@ -181,7 +193,10 @@ def gateway(host, teacher, student, transport=None, *, folder=None):
                 return Response(status_code=403 if role else 401)
             if req.method == "GET":
                 if path.endswith(".svg"):
-                    return Response(qr.getvalue(), media_type="image/svg+xml")
+                    if req.headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "none"):
+                        return Response(status_code=403)
+                    return Response(invitation, media_type="image/svg+xml",
+                                    headers={"Cross-Origin-Resource-Policy": "same-origin"})
                 page = Path(__file__).with_name("settings.html").read_text()
                 return HTMLResponse(page.replace("{{url}}", origin + "/m")
                                     .replace("{{local}}", "yes" if local else "no"))
@@ -284,6 +299,10 @@ def gateway(host, teacher, student, transport=None, *, folder=None):
                 return StreamingResponse(events(), media_type="text/event-stream")
             if path in PAGES and upstream.is_success:
                 page = (await upstream.aread()).decode()
+                if path == "/m":
+                    # A visitor who is already signed in skips the login page.
+                    page = page.replace("<head>", '<head><script>if(location.hash.startsWith("#code="))'
+                                        'history.replaceState(null,"",location.pathname);</script>', 1)
                 if path == "/wall":
                     page = page.replace('1. Join Wi-Fi <b id="ssid">…</b>', '1. Get the classroom code<b id="ssid"></b>')
                 signout = '<a href="/logout" style="padding:8px;color:#1557a3;background:white;border-radius:6px">Sign out</a>'

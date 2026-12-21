@@ -96,7 +96,7 @@ If the DHCP address changes during use, run `systemctl --user restart bett-intra
 
 Follow [Internet mode](../INSTALL.md#internet-mode) for an optional authenticated Cloudflare Tunnel. The LAN gateway still rejects teacher requests. Remote teachers sign in through the separate HTTPS gateway. The three modes share one classroom.
 
-Use [Teacher settings](../INSTALL.md#teacher-settings) to change the teacher password, manage classroom codes, sign out online students and display the student QR code. The settings page requires the Internet gateway. If the local classroom works but the public URL fails, see [Cloudflare troubleshooting](../INSTALL.md#cloudflare-troubleshooting).
+Use [Teacher settings](../INSTALL.md#teacher-settings) to change the teacher password, manage classroom codes, sign out online students and display the student QR code. For [one teacher monitor and student phones](../INSTALL.md#phone-sign-in-with-one-monitor), choose **Show full screen** below the Settings QR code. Scanning fills in the saved classroom code. Visitors tap **Join class**. The public display QR stays URL-only. The settings page requires the Internet gateway. If the local classroom works but the public URL fails, see [Cloudflare troubleshooting](../INSTALL.md#cloudflare-troubleshooting).
 
 ## Other setups
 

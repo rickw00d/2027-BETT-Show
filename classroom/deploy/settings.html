@@ -30,10 +30,23 @@ button:hover{background:#ecf5ff}button:disabled{opacity:.55;cursor:wait}
 .field{display:flex;gap:8px}
 [role=status]:not(:empty){margin-top:12px;color:#126246;font-weight:560}
 [role=status].error{color:#a02e2a}
-img{display:block;width:190px;max-width:100%;margin:12px auto;border:9px solid white}
+.invite{margin:16px 0;padding:14px;border:1px solid #d5e1ed;border-radius:12px;text-align:center}
+.invite img{display:block;width:224px;max-width:100%;height:auto;aspect-ratio:1;margin:4px auto}
+.invite b{font-size:17px}
+.invite p{font-size:14px}
+.invite [hidden]{display:none}
 a{color:#0758ac;overflow-wrap:anywhere}
 .join{text-align:center}.join button{margin-top:14px}
 html[data-local=no] .host{display:none}
+#screen{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:white;color:#112943}
+#screen::backdrop{background:white}
+#screen[open]{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;overflow:auto}
+#screen h2{font-size:clamp(24px,5vh,62px);margin:0}
+#screen img{width:min(88vw,68vh);aspect-ratio:1;display:block}
+#screen p{font-size:clamp(16px,3vh,36px);margin:0 12px}
+#screen button{margin-top:2vh}
+#screen[open] img[hidden]{display:none}
+@media print{body:has(#screen[open])> :not(#screen){display:none}}
 @media(max-width:760px){.grid{grid-template-columns:1fr}main,header div{padding-inline:14px}section{padding:18px}h1{font-size:30px}}
 </style>
 </head>
@@ -51,6 +64,12 @@ html[data-local=no] .host{display:none}
 <label for="code">New classroom code</label>
 <div class="field"><input type="password" id="code" minlength="12" maxlength="120" required autocomplete="off" spellcheck="false" placeholder="At least 12 characters"><button type="button" id="show">Show</button></div>
 <div class="row"><button type="button" id="generate">Generate code</button><button type="button" id="copy" disabled>Copy code</button></div>
+<div class="invite">
+<b>Scan to join</b>
+<img id="invite" src="/settings/qr.svg" alt="Student invitation with the saved classroom code">
+<button type="button" id="present" disabled>Show full screen</button>
+<p id="inviteNote">Scan to fill in the current code, then tap <b>Join class</b>. Only show this QR code to invited visitors.</p>
+</div>
 <div class="host"><label for="studentAuth">Current teacher password</label><input type="password" id="studentAuth" autocomplete="current-password"></div>
 <div class="row"><button class="primary">Save classroom code</button></div>
 <p role="status"></p>
@@ -70,9 +89,8 @@ html[data-local=no] .host{display:none}
 </div>
 <div>
 <section class="join">
-<h2>Student sign-in</h2>
-<p>Scan to open the student page. Share the classroom code separately.</p>
-<img src="/settings/qr.svg" alt="QR code for the student sign-in page">
+<h2>Student link</h2>
+<p>This link opens the sign-in page without filling in the code.</p>
 <a href="{{url}}" target="_blank" rel="noopener">{{url}}</a><br>
 <button type="button" id="link">Copy link</button>
 <p role="status"></p>
@@ -88,6 +106,12 @@ html[data-local=no] .host{display:none}
 </section>
 </div></div>
 </main>
+<dialog id="screen" aria-labelledby="screenTitle">
+<h2 id="screenTitle">Scan to join the classroom</h2>
+<img id="largeQR" hidden alt="Student classroom invitation">
+<p id="scanHelp" role="status"></p>
+<button id="closeScreen" type="button" autofocus>Back to Settings</button>
+</dialog>
 <script>
 "use strict";
 const $=id=>document.getElementById(id), local=document.documentElement.dataset.local==="yes";
@@ -102,7 +126,57 @@ function visibility(visible){
  $("show").textContent=visible?"Hide":"Show";
 }
 $("show").onclick=()=>visibility(code.type==="password");
-code.oninput=()=>{$("copy").disabled=!code.value;message($("student"),"")};
+const invite=$("invite"), note=$("inviteNote"), savedNote=note.textContent;
+let draft=false;
+function refreshInvite(){
+ invite.hidden=true;
+ $("present").disabled=true;
+ note.textContent="Loading the saved invitation…";
+ invite.src="/settings/qr.svg?v="+Date.now();
+}
+function describeInvite(){
+ note.textContent=draft?"This QR code still uses the saved code. Save your new code to update it.":savedNote;
+}
+invite.onload=()=>{$("present").disabled=false;invite.hidden=false;describeInvite()};
+invite.onerror=()=>{$("present").disabled=true;invite.hidden=true;note.textContent="Invitation unavailable. Refresh the page or sign in again."};
+if(invite.complete)invite.naturalWidth?invite.onload():invite.onerror();
+const screenDialog=$("screen"), large=$("largeQR");
+function showInvitation(){
+ large.hidden=true;
+ $("scanHelp").textContent="Loading invitation…";
+ large.src="/settings/qr.svg?v="+Date.now();
+}
+large.onload=()=>{
+ large.hidden=false;
+ $("scanHelp").textContent="Use your phone camera. Open the link, then tap Join class.";
+};
+large.onerror=()=>{
+ large.hidden=true;
+ $("scanHelp").textContent="Invitation unavailable. Return to Settings and sign in again.";
+};
+$("present").onclick=()=>{
+ visibility(false);
+ screenDialog.showModal();
+ showInvitation();
+ if(document.fullscreenEnabled && !document.fullscreenElement)
+   document.documentElement.requestFullscreen().catch(()=>{});
+};
+$("closeScreen").onclick=()=>screenDialog.close();
+screenDialog.onclose=()=>{
+ large.removeAttribute("src");
+ if(document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{});
+};
+document.addEventListener("visibilitychange",()=>{
+ if(!document.hidden&&screenDialog.open)showInvitation();
+});
+window.addEventListener("pageshow",e=>{if(e.persisted)refreshInvite()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshInvite()});
+code.oninput=()=>{
+ draft=!!code.value;
+ $("copy").disabled=!draft;
+ if(!invite.hidden)describeInvite();
+ message($("student"),"");
+};
 $("generate").onclick=()=>{
  const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
  code.value=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>alphabet[n%32]).join("");
@@ -133,7 +207,7 @@ for(const form of document.forms){
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!data.ok)return message(form,data.detail||"Sign in again as a teacher.",true);
    if(teacher)form.reset();
-   if(action==="student")visibility(false);
+   if(action==="student"){visibility(false);draft=false;refreshInvite()}
    message(form,{student:"New code saved. Online students have been signed out.",teacher:"Teacher password changed.",signout:"Online students signed out."}[action]);
   }catch{message(form,"Connection lost. Verify your settings before retrying.",true)}
   finally{current.value="";controls.forEach(el=>el.disabled=false)}

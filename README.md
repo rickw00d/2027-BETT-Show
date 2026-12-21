@@ -56,8 +56,16 @@ These links work on the host. For other devices, follow the [local network instr
 
 With Internet mode installed, open **Settings** in the teacher workspace. Use `/settings` on your HTTPS hostname or [open Settings on the EdgeXpert](http://127.0.0.1:8010/settings). The local page works during a tunnel outage if the gateway is running. It asks for the current teacher password before each change.
 
-- **Invite visitors.** Show the student QR code or choose **Copy link**. Give students the classroom code separately.
-- **Change groups.** Choose **Generate code** or enter 12–120 characters, then **Copy code** and **Save classroom code**. Saving invalidates the old code and signs out online students, displays and camera stations.
+### One teacher monitor, many phones
+
+1. In **Settings**, find **Scan to join** below **Generate code**. Choose **Show full screen** to hide the settings and enlarge the QR code.
+2. Each visitor scans it with their phone camera, opens the link in a browser and taps **Join class**. The saved classroom code is filled in automatically. No app or second monitor is needed.
+3. Select **Back to Settings** when everyone has joined. For a new group, choose **Generate code** and **Save classroom code**, then confirm. This replaces the invitation and signs out online students, displays and camera stations.
+
+**Keep the invitation private.** Anyone with a photo can reuse the saved code until you change it. For a public display, use the QR code on `/wall` or **Copy link**. Both require visitors to enter the code themselves in Internet mode. See the [phone rehearsal and troubleshooting steps](INSTALL.md#phone-sign-in-with-one-monitor).
+
+### Manage access
+
 - **Keep the same code.** Choose **Sign out all online students**. They can rejoin with the existing code.
 - **Change password.** Enter the current teacher password and confirm a new one of 32–120 characters. See [who stays signed in](INSTALL.md#teacher-settings).
 

@@ -181,3 +181,31 @@ class Internet(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(r.status_code, 403)
             self.assertEqual((await c.post("/settings", json=data)).status_code, 200)
             self.assertEqual(credentials(self.folder)[1], data["value"].encode())
+
+    async def test_invitation_qr(self):
+        from deploy.internet import invitation_qr
+        async with self.client() as teacher, self.client() as visitor:
+            await self.join(teacher, "teacher")
+            await self.join(visitor)
+            self.assertEqual((await visitor.get("/settings/qr.svg")).status_code, 403)
+            public = (await visitor.get("/qr.svg")).content
+            page = (await teacher.get("/settings")).text
+            self.assertLess(page.index('id="generate"'), page.index('id="invite"'))
+            self.assertIn("Show full screen", page)
+            self.assertIn("Back to Settings", page)
+            first = await teacher.get("/settings/qr.svg")
+            self.assertEqual(first.content, invitation_qr(URL, self.student))
+            self.assertNotEqual(first.content, public)
+            self.assertIn("no-store", first.headers["cache-control"])
+            cross = await teacher.get("/settings/qr.svg", headers={"sec-fetch-site": "cross-site"})
+            self.assertEqual(cross.status_code, 403)
+            bad = await teacher.post("/settings", json={"action": "student", "value": "short"})
+            self.assertEqual(bad.status_code, 400)
+            self.assertEqual((await teacher.get("/settings/qr.svg")).content, first.content)
+            new = "Demo+class#2027 & 台灣"
+            saved = await teacher.post("/settings", json={"action": "student", "value": new})
+            self.assertEqual(saved.status_code, 200)
+            current = await teacher.get("/settings/qr.svg?v=1")
+            self.assertEqual(current.content, invitation_qr(URL, new.encode()))
+            self.assertNotEqual(first.content, current.content)
+            self.assertEqual((await teacher.get("/qr.svg")).content, public)
