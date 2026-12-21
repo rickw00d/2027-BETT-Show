@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en-GB" data-local="{{local}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Settings · MSI EdgeXpert</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#112943;background:#f3f8fd;font:16px/1.5 system-ui,sans-serif}
+header{background:white;border-bottom:1px solid #d5e1ed}
+main,header div{max-width:1020px;margin:auto;padding:0 24px}
+header div{display:flex;align-items:center;gap:18px;padding-block:16px}
+strong{font-size:22px;letter-spacing:-1px}
+header span{border-left:1px solid #d5e1ed;padding-left:18px;color:#435b71}
+h1,h2,p{margin:0}h1{font-size:36px;letter-spacing:-1px;margin-top:28px}h2{font-size:21px;letter-spacing:-.4px;margin-bottom:6px}
+p{color:#435b71}main>p{margin-bottom:22px}
+.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:start;padding-bottom:36px}
+section{padding:24px;background:white;border-radius:16px;border:1px solid #cbdbea;box-shadow:0 4px 16px #17375906}
+section+section{margin-top:18px}
+label{display:block;font-weight:620;margin:16px 0 5px}
+input,button{font:inherit;border:1px solid #9ab1c9;border-radius:9px;min-height:44px;padding:9px 12px}
+input{width:100%;min-width:0;color:inherit}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #4390df;outline-offset:2px}
+button{font-weight:620;cursor:pointer;background:#fff;color:#0758ac;border-color:#afc8e0}
+button:hover{background:#ecf5ff}button:disabled{opacity:.55;cursor:wait}
+.primary{background:#0758ac;border-color:#0758ac;color:white}.primary:hover{background:#064787}
+.danger{color:#a02e2a;border-color:#dda9a7}
+.row{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.field{display:flex;gap:8px}
+[role=status]:not(:empty){margin-top:12px;color:#126246;font-weight:560}
+[role=status].error{color:#a02e2a}
+img{display:block;width:190px;max-width:100%;margin:12px auto;border:9px solid white}
+a{color:#0758ac;overflow-wrap:anywhere}
+.join{text-align:center}.join button{margin-top:14px}
+html[data-local=no] .host{display:none}
+@media(max-width:760px){.grid{grid-template-columns:1fr}main,header div{padding-inline:14px}section{padding:18px}h1{font-size:30px}}
+</style>
+</head>
+<body>
+<header><div><strong>EdgeXpert</strong><span>Teacher workspace</span></div></header>
+<main>
+<h1>Settings</h1>
+<p>Manage internet access. Local and intranet sessions stay connected.</p>
+<div class="grid">
+<div>
+<section>
+<h2>Student access</h2>
+<p>Saving a new code signs out all online students, including displays and camera stations. The old code stops working immediately.</p>
+<form id="student" method="post" autocomplete="off">
+<label for="code">New classroom code</label>
+<div class="field"><input type="password" id="code" minlength="12" maxlength="120" required autocomplete="off" spellcheck="false" placeholder="At least 12 characters"><button type="button" id="show">Show</button></div>
+<div class="row"><button type="button" id="generate">Generate code</button><button type="button" id="copy" disabled>Copy code</button></div>
+<div class="host"><label for="studentAuth">Current teacher password</label><input type="password" id="studentAuth" autocomplete="current-password"></div>
+<div class="row"><button class="primary">Save classroom code</button></div>
+<p role="status"></p>
+</form>
+</section>
+<section>
+<h2>Teacher password</h2>
+<p>Use 32–120 characters. Other online teacher sessions will close.</p>
+<form id="teacher" method="post">
+<label for="old">Current password</label><input id="old" type="password" required autocomplete="current-password" maxlength="120">
+<label for="password">New password</label><input id="password" type="password" required minlength="32" maxlength="120" autocomplete="new-password">
+<label for="repeat">Confirm new password</label><input id="repeat" type="password" required minlength="32" maxlength="120" autocomplete="new-password">
+<div class="row"><button class="primary">Change password</button></div>
+<p role="status"></p>
+</form>
+</section>
+</div>
+<div>
+<section class="join">
+<h2>Student sign-in</h2>
+<p>Scan to open the student page. Share the classroom code separately.</p>
+<img src="/settings/qr.svg" alt="QR code for the student sign-in page">
+<a href="{{url}}" target="_blank" rel="noopener">{{url}}</a><br>
+<button type="button" id="link">Copy link</button>
+<p role="status"></p>
+</section>
+<section>
+<h2>End student sessions</h2>
+<p>Students can rejoin with the same code. Signing out does not clear class work.</p>
+<form id="signout" method="post">
+<div class="host"><label for="endAuth">Current teacher password</label><input type="password" id="endAuth" autocomplete="current-password"></div>
+<div class="row"><button class="danger">Sign out all online students</button></div>
+<p role="status"></p>
+</form>
+</section>
+</div></div>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), local=document.documentElement.dataset.local==="yes";
+const code=$("code");
+$("studentAuth").required=$("endAuth").required=local;
+function message(container,text,error=false){
+ const el=container.querySelector("[role=status]");
+ el.textContent=text;el.classList.toggle("error",error);
+}
+function visibility(visible){
+ code.type=visible?"text":"password";
+ $("show").textContent=visible?"Hide":"Show";
+}
+$("show").onclick=()=>visibility(code.type==="password");
+code.oninput=()=>{$("copy").disabled=!code.value;message($("student"),"")};
+$("generate").onclick=()=>{
+ const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+ code.value=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>alphabet[n%32]).join("");
+ visibility(true);code.oninput();message($("student"),"Generated. Save to activate this code.");
+};
+async function copy(el,text){
+ try{await navigator.clipboard.writeText(text);message(el,"Copied to clipboard.")}
+ catch{message(el,"Select the text and copy it manually.",true)}
+}
+$("link").onclick=()=>copy(document.querySelector(".join"),"{{url}}");
+$("copy").onclick=()=>copy($("student"),code.value);
+for(const form of document.forms){
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  const action=form.id, teacher=action==="teacher";
+  const value=teacher?$("password").value:action==="student"?code.value:"";
+  if(teacher&&value!==$("repeat").value)return message(form,"The new passwords do not match.",true);
+  if(value.trim()!==value)return message(form,"Remove spaces at the beginning or end.",true);
+  if(!teacher&&!confirm(action==="student"?"Replace the code and sign out all online students?":"Sign out all online students now?"))return;
+  const current=$(teacher?"old":action==="student"?"studentAuth":"endAuth");
+  const controls=Array.from(form.querySelectorAll("input,button"));
+  controls.forEach(el=>el.disabled=true);
+  try{
+   const response=await fetch("/settings",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({action,current:current.value,value})});
+   if(response.status===401){location.reload();return}
+   if(response.status===429)return message(form,"Too many attempts. Wait a minute.",true);
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||!data.ok)return message(form,data.detail||"Sign in again as a teacher.",true);
+   if(teacher)form.reset();
+   if(action==="student")visibility(false);
+   message(form,{student:"New code saved. Online students have been signed out.",teacher:"Teacher password changed.",signout:"Online students signed out."}[action]);
+  }catch{message(form,"Connection lost. Verify your settings before retrying.",true)}
+  finally{current.value="";controls.forEach(el=>el.disabled=false)}
+ };
+}
+</script>
+</body></html>

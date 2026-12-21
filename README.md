@@ -52,6 +52,25 @@ Each of the three school levels offers 120 sets of four English questions across
 
 These links work on the host. For other devices, follow the [local network instructions](classroom/README.md#local-network). For rehearsal, data clearing and voice credits, see the [operator notes](classroom/DEMO.md).
 
+## Teacher settings
+
+With Internet mode installed, open **Settings** in the teacher workspace. Use `/settings` on your HTTPS hostname or [open Settings on the EdgeXpert](http://127.0.0.1:8010/settings). The local page works during a tunnel outage if the gateway is running. It asks for the current teacher password before each change.
+
+- **Invite visitors.** Show the student QR code or choose **Copy link**. Give students the classroom code separately.
+- **Change groups.** Choose **Generate code** or enter 12–120 characters, then **Copy code** and **Save classroom code**. Saving invalidates the old code and signs out online students, displays and camera stations.
+- **Keep the same code.** Choose **Sign out all online students**. They can rejoin with the existing code.
+- **Change password.** Enter the current teacher password and confirm a new one of 32–120 characters. See [who stays signed in](INSTALL.md#teacher-settings).
+
+## Cloudflare troubleshooting
+
+If visitors see **Error 1033** while the local classroom works, check the connector log before reinstalling. A running service can still be disconnected.
+
+```bash
+journalctl --user -u bett-tunnel -b -n 30 --no-pager
+```
+
+If both QUIC and HTTP/2 time out, check outbound port 7844 and the active network route. Our demonstration recovered on a mobile hotspot. Follow the [Cloudflare troubleshooting checklist](INSTALL.md#cloudflare-troubleshooting) to distinguish a network failure from a gateway or sign-in problem. Local and LAN modes remain available on their configured networks.
+
 ## Project notes
 
 [開發交接](HANDOVER.md) · [開發規範](AGENTS.md) · [專案背景](PROJECT_CONTEXT.md) · [實測紀錄](DEVELOPMENT_STATUS.md) · [展前排程](ROADMAP.md)

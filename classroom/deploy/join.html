@@ -23,7 +23,7 @@ button{background:#1257b2;color:white;font-weight:650;cursor:pointer;border:0}bu
 <small>Use anonymous demonstration work only. Close your tabs and sign out when finished.</small>
 </main>
 <script>
-const teacher=location.pathname==="/teacher";
+const teacher=["/teacher","/settings"].includes(location.pathname);
 const form=document.querySelector("form"), field=document.querySelector("input"), button=document.querySelector("button");
 if(teacher){
  document.querySelector("h1").textContent="Teacher sign-in";

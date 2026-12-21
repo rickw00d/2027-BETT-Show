@@ -118,9 +118,58 @@ Read each secret separately on the host, away from the public screen. Use `cat ~
 
 The gateway keeps sessions in memory for up to one hour for teachers or four hours for students. It limits sign-in attempts per source IP and actions per session. A shared NAT can cause throttling during group sign-in. After a 429 wait a minute. Signing in again creates a new student identity. For login loops check the hostname, HTTPS, cookies and Cloudflare headers. For 502 errors check both gateway and classroom services. A disconnected tunnel requires checking the connector journal, token and outbound network access.
 
+### Teacher settings
+
+After installing Internet mode, open **Settings** in the teacher navigation bar. It opens a separate tab so you can keep your draft open. For remote access, sign in as a teacher at `https://classroom.example.org/settings` using your own hostname. On the host, [local settings](http://127.0.0.1:8010/settings) require the internet gateway to be running and the current teacher password for each change. Students cannot use these controls.
+
+- **Student sign-in** shows a shareable URL and QR code. Share the classroom code separately.
+- **Generate code** creates a candidate. Use **Show** to check a manually entered code. Choose **Copy code**, then **Save classroom code** and confirm. Only share the new code after you see the success message. Manual codes must contain 12–120 characters. Saving signs out all online student sessions, including displays and camera stations.
+- **Sign out all online students** preserves the current code. Students can rejoin with it.
+- **Change password** requires the current password and a distinct new password of 32–120 characters entered twice. Other online teachers must sign in again. A change from the host signs out all online teachers.
+
+Keep the teacher password and classroom code distinct. Avoid leading or trailing spaces. **Copy link** and the QR code contain only the student URL. The code field starts blank. To retrieve the existing code privately, follow [Sign in and test](#sign-in-and-test).
+
+Changes take effect immediately and survive gateway restarts. No classroom restart is needed. Local and LAN users stay connected. Signing out does not clear class work, but a new sign-in starts a different inbox.
+
+### Cloudflare troubleshooting
+
+Start on the EdgeXpert as the demo user. Substitute your public hostname below. These checks leave live work intact.
+
+```bash
+host=classroom.example.org
+curl -fsS http://127.0.0.1:8001/api/info
+curl -sS -o /dev/null -w 'Local settings HTTP %{http_code}\n' http://127.0.0.1:8010/settings
+systemctl --user is-active bett-classroom bett-internet bett-tunnel
+journalctl --user -u bett-tunnel -u bett-internet -b -n 40 --no-pager
+curl -sS --max-time 15 -w '\nHTTP %{http_code}\n' "https://$host/m" | grep -Ei '<title>|error code|^HTTP '
+```
+
+| Observation | Next step |
+| --- | --- |
+| Local classroom fails on 8001 | Check `journalctl --user -u bett-classroom -b -n 30`. Start the managed worker if stopped. Restarting a running worker clears class work. |
+| Local Settings fails on 8010 | Check that Internet mode is installed. Run `systemctl --user start bett-internet` if stopped. Check the journal for configuration or file permission errors. |
+| HTTP 530 with Cloudflare error 1033 | Cloudflare cannot find a healthy connector for the hostname. Check for recent `Registered tunnel connection` entries. If the tunnel is healthy, verify DNS points to the intended tunnel in the dashboard. See [Cloudflare error 1033](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1033/). |
+| HTTP 502 | Verify the published route uses **HTTP** `127.0.0.1:8010` and preserves the public Host header. Check both local endpoints above. Keep ports 8001 and 11434 private. |
+| Student gets 403 on Settings | Expected. Open a separate teacher browser profile and use the teacher password. If the teacher also gets 403, verify HTTPS, the exact configured hostname and the browser origin. |
+| Sign-in repeats or returns 429 | Allow cookies, use a separate profile for each role and wait a minute after repeated attempts. A shared network can put several visitors under the same login limit. |
+
+#### If port 7844 times out
+
+1. Check the latest connector log for `QUIC connection failed`, `dial tcp ...:7844: i/o timeout` or a failed HTTP/2 precheck. DNS resolution and successful API calls on 443 can coexist with a blocked tunnel. A registered HTTP/2 connection is usable even if QUIC fails.
+2. Ask the network administrator to allow **outbound UDP 7844** for QUIC and **outbound TCP 7844** for HTTP/2 to `region1.v2.argotunnel.com` and `region2.v2.argotunnel.com`. See [Cloudflare firewall requirements](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/tunnel-with-firewall/) for address ranges and SNI rules. No inbound tunnel port is required.
+3. If permitted, test with a phone hotspot using mobile data. Run `ip -4 route show default` and `ip -6 route show default`. Confirm the hotspot is the preferred route. Ethernet may still take priority. Only disconnect it if you have local control and can interrupt wired LAN clients. Switching Wi-Fi on the same router may leave the same restriction in place.
+4. Give the connector time to reconnect. If needed, restart only the connector and inspect the latest entries. This briefly interrupts public traffic but keeps the classroom and gateway sessions running.
+
+```bash
+systemctl --user restart bett-tunnel
+journalctl --user -u bett-tunnel --since '2 minutes ago' --no-pager
+```
+
+5. Look for a **new** `Registered tunnel connection` after the network change. From a second network, open `/m`, sign in, ask a short question and wait for the complete streamed reply. Check `/teacher` and `/settings` in a separate teacher profile. An HTTP 200 login page alone does not test inference. Restore the exhibition LAN and repeat these checks before the event.
+
 ### Stop, update or rotate credentials
 
 - To disable online access now and at boot, run `systemctl --user disable --now bett-tunnel bett-internet`. Local and intranet modes stay active. Remove the published route in Cloudflare if retiring the hostname.
 - To resume with unchanged credentials, run `systemctl --user enable --now bett-internet bett-tunnel`. To update the connector, run `UPDATE_CLOUDFLARED=1 ./classroom/deploy/install-internet.sh classroom.example.org` during a maintenance window.
-- To rotate a classroom password, disable both online services, move the corresponding `teacher` or `student` file to a protected backup outside the checkout and rerun the installer. For a compromised connector token rotate it in Cloudflare first, remove the old token file from use and rerun the installer. Do not publish the contents of the credentials directory.
+- For routine changes use [Teacher settings](#teacher-settings). If you have lost access and need to regenerate a credential, disable both online services, move the corresponding `teacher` or `student` file to a protected backup outside the checkout and rerun the installer. For a compromised connector token rotate it in Cloudflare first, remove the old token file from use and rerun the installer. Do not publish the contents of the credentials directory.
 - Reboot only after finishing the session. Test all enabled modes before desktop login. If the WAN fails, switch to the local or LAN URLs. In-memory work clears when the classroom worker restarts.

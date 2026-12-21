@@ -1,4 +1,6 @@
 const $=id=>document.getElementById(id);
+if (["127.0.0.1","localhost","[::1]"].includes(location.hostname))
+  $("settingsLink").href="http://127.0.0.1:8010/settings";
 let state, key="",busy=false,selectedJob=-1;
 let sentKey="";
 const feedbackKey=()=>JSON.stringify([ids(),$("draft").value.trim(),readingLanguage()]);

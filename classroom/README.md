@@ -96,6 +96,8 @@ If the DHCP address changes during use, run `systemctl --user restart bett-intra
 
 Follow [Internet mode](../INSTALL.md#internet-mode) for an optional authenticated Cloudflare Tunnel. The LAN gateway still rejects teacher requests. Remote teachers sign in through the separate HTTPS gateway. The three modes share one classroom.
 
+Use [Teacher settings](../INSTALL.md#teacher-settings) to change the teacher password, manage classroom codes, sign out online students and display the student QR code. The settings page requires the Internet gateway. If the local classroom works but the public URL fails, see [Cloudflare troubleshooting](../INSTALL.md#cloudflare-troubleshooting).
+
 ## Other setups
 
 - **Windows rehearsal** — from `classroom`, install `requirements.txt` with Python 3.11, copy `.env.ollama.example` to `.env` on a fresh checkout, keep port 8000 and pull `qwen2.5vl:7b`. Run `start_demo.cmd` with the same Python environment active. See [operator notes](DEMO.md).

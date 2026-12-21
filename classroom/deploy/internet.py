@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import secrets
 import time
+import tempfile
 from collections import OrderedDict
 
 import httpx
@@ -79,7 +80,20 @@ class Limits:
         return count <= maximum
 
 
-def gateway(host, teacher, student, transport=None):
+def replace_secret(folder, name, value):
+    # Commit only after the owner-only replacement is completely written.
+    with tempfile.NamedTemporaryFile(dir=folder, delete=False) as f:
+        tmp = Path(f.name)
+        try:
+            f.write(value + b"\n")
+            f.flush()
+            os.fsync(f.fileno())
+            os.replace(tmp, folder / name)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+def gateway(host, teacher, student, transport=None, *, folder=None):
     origin = "https://" + hostname(host)
     login = Path(__file__).with_name("join.html").read_text()
     qr = io.BytesIO()
@@ -88,17 +102,62 @@ def gateway(host, teacher, student, transport=None):
     limits = Limits()
     salt = secrets.token_bytes(32)
 
+    def settings(data, key, local):
+        nonlocal teacher, student
+        if not local and sessions.get(key, ("", 0))[0] != "teacher":
+            return Response(status_code=403)
+        action = data.get("action")
+        if action not in ("teacher", "student", "signout"):
+            return Response(status_code=400)
+        if local or action == "teacher":
+            if not limits.allow(("verify", key if not local else "host"), 10):
+                return Response(status_code=429)
+            supplied = data.get("current")
+            if not isinstance(supplied, str) or not hmac.compare_digest(
+                    supplied.encode("utf-8", "replace"), teacher):
+                return JSONResponse({"detail": "Check your current teacher password."}, status_code=403)
+        if action != "signout":
+            value = data.get("value")
+            minimum = 32 if action == "teacher" else 12
+            if (not isinstance(value, str) or not minimum <= len(value) <= 120
+                    or not value.isprintable() or value.strip() != value):
+                return JSONResponse({"detail": f"Use {minimum}–120 characters with no outer spaces."},
+                                    status_code=400)
+            encoded = value.encode()
+            if encoded in (teacher, student):
+                return JSONResponse({"detail": "Choose a new, distinct value."}, status_code=400)
+            try:
+                if folder is None or credentials(folder) != (teacher, student):
+                    return JSONResponse({"detail": "Settings have changed. Restart the gateway."}, status_code=409)
+                replace_secret(folder, action, encoded)
+            except (OSError, ValueError):
+                return JSONResponse({"detail": "Could not save settings. Check file permissions."}, status_code=503)
+            if action == "teacher":
+                teacher = encoded
+            else:
+                student = encoded
+        affected = "teacher" if action == "teacher" else "student"
+        for token, (role, _) in list(sessions.items()):
+            if role == affected and (local or token != key):
+                del sessions[token]
+        return JSONResponse({"ok": True})
+
     async def handle(req):
         path = req.scope["path"]
         post = req.method == "POST"
-        if (not req.client or req.client.host != "127.0.0.1" or
+        # Only serve settings on the local port for direct, unproxied browser requests.
+        local = (path in ("/settings", "/settings/qr.svg") and req.client
+                 and req.client.host == "127.0.0.1" and req.headers.get("host") == "127.0.0.1:8010"
+                 and not any(h.startswith(("cf-", "x-forwarded-")) for h in req.headers))
+        if not local and (not req.client or req.client.host != "127.0.0.1" or
                 req.headers.get("host") != host or req.headers.get("x-forwarded-proto") != "https"):
             return Response(status_code=403)
         try:
-            peer = str(ipaddress.ip_address(req.headers.get("cf-connecting-ip", "")))
+            peer = "host" if local else str(ipaddress.ip_address(req.headers.get("cf-connecting-ip", "")))
         except ValueError:
             return Response(status_code=403)
-        if post and (req.headers.get("origin") != origin or
+        expected = "http://127.0.0.1:8010" if local else origin
+        if post and (req.headers.get("origin") != expected or
                      req.headers.get("sec-fetch-site", "same-origin") != "same-origin"):
             return Response(status_code=403)
         if req.method == "GET" and path == "/":
@@ -115,7 +174,20 @@ def gateway(host, teacher, student, transport=None):
             result = RedirectResponse("/m", status_code=303)
             result.delete_cookie(COOKIE, secure=True, httponly=True, samesite="strict")
             return result
-        if post and path == "/join":
+        if path in ("/settings", "/settings/qr.svg"):
+            if not local and role != "teacher":
+                if not role and req.method == "GET" and path == "/settings":
+                    return HTMLResponse(login)
+                return Response(status_code=403 if role else 401)
+            if req.method == "GET":
+                if path.endswith(".svg"):
+                    return Response(qr.getvalue(), media_type="image/svg+xml")
+                page = Path(__file__).with_name("settings.html").read_text()
+                return HTMLResponse(page.replace("{{url}}", origin + "/m")
+                                    .replace("{{local}}", "yes" if local else "no"))
+            if not post or path != "/settings":
+                return Response(status_code=405)
+        elif post and path == "/join":
             if not limits.allow(("join", peer), 15):
                 return Response(status_code=429)
         elif not role or (path == "/teacher" and role != "teacher"):
@@ -151,6 +223,8 @@ def gateway(host, teacher, student, transport=None):
                 return Response(status_code=400)
             if not isinstance(data, dict):
                 return Response(status_code=400)
+            if path == "/settings":
+                return settings(data, key, local)
             if path == "/join":
                 target = data.get("role")
                 if target not in ("teacher", "student"):
@@ -249,5 +323,5 @@ if __name__ == "__main__":
     if args.init:
         initialise(CONFIG)
     else:
-        uvicorn.run(gateway(args.host, *credentials(CONFIG)), host="127.0.0.1", port=8010,
+        uvicorn.run(gateway(args.host, *credentials(CONFIG), folder=CONFIG), host="127.0.0.1", port=8010,
                     proxy_headers=False, access_log=False, limit_concurrency=100)

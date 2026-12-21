@@ -90,7 +90,9 @@ nav a:hover,.tabs button:hover{background:#f0f6fd;color:#0758ac;text-decoration:
 #workTab,#analyse{--icon:var(--i-doc)}
 nav a:first-child{--icon:var(--i-book)}
 nav a:nth-child(2),#grade .camera-btn{--icon:var(--i-camera)}
-nav a:last-child{--icon:var(--i-screen)}
+nav a[href="/wall"]{--icon:var(--i-screen)}
+nav #settingsLink::before{content:"⚙";mask:none;background:none;font-size:19px;line-height:1}
+nav a[href="/logout"]::before{display:none}
 #send,#submitWork{--icon:var(--i-send)}
 #share{--icon:var(--i-check)}
 button#ask{--icon:var(--i-star)}
