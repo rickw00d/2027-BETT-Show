@@ -2,6 +2,8 @@
 
 Visitors can ask an AI tutor for a hint, photograph handwritten maths and listen to feedback. Teachers review work privately and choose which students receive their approved feedback. The demo runs on a local EdgeXpert with Ollama. Download the models and voices before disconnecting from the internet.
 
+[Measure individual waiting times for 30 simultaneous questions](BENCHMARK.md)
+
 [Visitor video](Bett-2027-Multilingual-Visitor-Demo.mp4) · [Presentation brief](BETT_2027_BRIEF.md) · [GB10 measurements](evidence/gb10-classroom.csv)
 
 ## Choose where to connect

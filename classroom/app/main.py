@@ -163,6 +163,7 @@ async def tutor(req: TutorRequest):
             yield sse("done", {"tokens": 0, "seconds": 0, "tps": None, "safety": True})
             return
 
+        queue_start = time.perf_counter()
         if tutor_slots.locked():
             STATS.queued += 1
             yield sse("queued", {"ahead": STATS.queued})
@@ -178,7 +179,7 @@ async def tutor(req: TutorRequest):
         t0 = time.perf_counter()
         first_token_at = None
         try:
-            yield sse("start", {})
+            yield sse("start", {"queue_s": t0 - queue_start, "active": STATS.active_tutor})
             async for ev in llm.stream_chat(
                 config.TUTOR_BASE_URL, model, messages,
                 max_tokens=config.MAX_TUTOR_TOKENS, temperature=0.6 if req.lang == "en" else 0.2,
