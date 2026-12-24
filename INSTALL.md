@@ -18,7 +18,7 @@ cd 2027-BETT-Show
 
 For a new **intranet** installation, use the command in section 3 in place of the last line. With an existing checkout, skip cloning. Do not run the whole installer under sudo.
 
-The script installs missing Ubuntu dependencies and creates a Python 3.11 virtual environment. If necessary it installs [uv](https://docs.astral.sh/uv/getting-started/installation/) in a private bootstrap environment to obtain Python. It asks before running the [official Ollama Linux installer](https://docs.ollama.com/linux). Review that installer or install Ollama separately if required by your organisation. The script reuses a running local Ollama, obtains `qwen2.5vl:7b` if missing, verifies the voice files against their SHA-256 checksums and tests ten language settings. Allow access to Ubuntu package mirrors, PyPI, GitHub, Ollama and Hugging Face during setup.
+The script installs missing Ubuntu dependencies and creates a Python 3.11 virtual environment. If necessary it installs [uv](https://docs.astral.sh/uv/getting-started/installation/) in a private bootstrap environment to obtain Python. It asks before running the [official Ollama Linux installer](https://docs.ollama.com/linux). Review that installer or install Ollama separately if required by your organisation. The script reuses a running local Ollama, obtains `qwen2.5vl:7b` if missing, verifies the British English voice files against their SHA-256 checksums and tests playback. Allow access to Ubuntu package mirrors, PyPI, GitHub, Ollama and Hugging Face during setup.
 
 A new `classroom/.env` uses the loopback Ollama endpoint on 11434 and classroom URL on 8001. Existing settings are preserved. If validation stops, check exported variables and the [manual configuration](classroom/README.md#2-configure-ollama). Keep credentials and models outside Git. Use `./install-bett.sh --prepare-only` to install dependencies, models and configuration without starting a classroom. It may still start Ollama.
 
@@ -47,9 +47,23 @@ systemctl --user is-enabled bett-classroom bett-intranet
 
 Expect `enabled` for each service and `Linger=yes`. An existing manually launched classroom stays running. In that case the new units take over at the next boot. **A restart or reboot clears in-memory classroom work and feedback.** Finish the session first. For a fresh setup with port 8001 free, the installer starts both services immediately.
 
+### Show two QR codes for the EdgeXpert hotspot
+
+Use the EdgeXpert's WPA-protected exhibition hotspot. Set up the intranet gateway in section 3 on the hotspot's own Wi-Fi interface and private subnet. Run `ip -br -4 addr` on the host to find the hotspot IP. From a phone already connected to that hotspot, verify `http://<hotspot-ip>:8001/m` loads.
+
+Edit the existing private `classroom/.env` on the EdgeXpert and add these settings. Enter the actual SSID and passphrase and replace the example address with the hotspot IP. Keep `PUBLIC_URL` as configured for the classroom service.
+
+```dotenv
+BOOTH_WIFI_SSID=EdgeXpert-Classroom
+BOOTH_WIFI_PASSWORD=
+BOOTH_WIFI_URL=http://10.42.0.1:8001
+```
+
+Restart the classroom service after the current session and open [the display on the EdgeXpert](http://127.0.0.1:8001/wall). Scan **1. Join EdgeXpert Wi-Fi**, confirm joining on the phone, then scan **2. Open the student page**. If the phone reports limited internet access, stay connected to the Wi-Fi for the local classroom. The first QR code contains the hotspot password, so show this display only to visitors invited to use that network. The LAN and Internet display pages keep their usual student link.
+
 ## 4. Verify before the event
 
-1. Run `./launch-bett.sh --preflight` on the host. Confirm the model, maths check and all voices. Check the camera preview and actual speaker output in the browser. Submit a real anonymous maths question and wait for a reply. The info endpoint alone cannot verify inference.
+1. Run `./launch-bett.sh --preflight` on the host. Confirm the model, maths check and British English voice. Check the camera preview and actual speaker output in the browser. Submit a real anonymous maths question and wait for a reply. The info endpoint alone cannot verify inference.
 2. For intranet mode, open `http://192.168.50.10:8001/wall` on another device using the actual host IP. Scan its QR code to open `/m`. The loopback display is for local rehearsal. Use photo upload remotely unless HTTPS is available for live camera access.
 3. Try `/teacher` through the LAN address and expect HTTP 403. Open the teacher console locally. With two independent student sessions verify neither receives a private draft and only the selected student receives the approved text. Follow the [rehearsal checklist](classroom/README.md#4-launch-and-rehearse).
 4. When ready to clear the session, reboot the host and leave it at the login screen. Repeat the student question and display test from another device **before signing in**. A DHCP reservation makes this easier. Then sign in and check the services below. Repeat offline with the local network connected and internet access disconnected.

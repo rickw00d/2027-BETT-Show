@@ -27,7 +27,6 @@ def _env(name: str, default: str) -> str:
 TUTOR_BASE_URL = _env("TUTOR_BASE_URL", "http://127.0.0.1:8001/v1")
 TUTOR_MODEL = _env("TUTOR_MODEL", "openai/gpt-oss-20b")
 GRADER_BASE_URL = _env("GRADER_BASE_URL", "http://127.0.0.1:8001/v1")
-MULTILINGUAL_TUTOR_MODEL = _env("MULTILINGUAL_TUTOR_MODEL", "") or TUTOR_MODEL
 GRADER_MODEL = _env("GRADER_MODEL", "Qwen/Qwen3-VL-30B-A3B-Instruct-FP8")
 API_KEY = _env("LLM_API_KEY", "EMPTY")
 
@@ -44,6 +43,8 @@ MAX_IMAGE_BYTES = int(_env("MAX_IMAGE_BYTES", str(3 * 1024 * 1024)))
 # 給觀眾掃的網址(展場本地網路上 EdgeXpert 的 IP)
 PUBLIC_URL = _env("PUBLIC_URL", "http://192.168.50.10:8000")
 BOOTH_WIFI_SSID = _env("BOOTH_WIFI_SSID", "EdgeXpert-Classroom")
+BOOTH_WIFI_PASSWORD = _env("BOOTH_WIFI_PASSWORD", "")
+BOOTH_WIFI_URL = _env("BOOTH_WIFI_URL", "")
 
 # 大螢幕顯示用
 DEVICE_NAME = _env("DEVICE_NAME", "MSI EdgeXpert")

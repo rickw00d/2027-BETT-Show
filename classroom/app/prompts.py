@@ -6,22 +6,11 @@ LEVELS = {
     "sixth": "a sixth-form / upper secondary student (age 16-18).",
 }
 
-LANG_NAMES = {
-    "en": "English",
-    "zh-TW": "Traditional Chinese (Taiwan, 繁體中文)",
-    "zh-CN": "Simplified Chinese (简体中文)",
-    "es": "Spanish",
-    "fr": "French", "de": "German", "ar": "Arabic", "pt": "Portuguese",
-    "ja": "Japanese", "hi": "Hindi",
-}
-
-
-def tutor_system(level: str, lang: str) -> str:
+def tutor_system(level: str) -> str:
     who = LEVELS.get(level, LEVELS["secondary"])
-    language = LANG_NAMES.get(lang, "English")
     return f"""You are "Edge", a friendly AI study tutor running fully offline on a desk-side computer inside a classroom.
 You are helping {who}
-Always reply in {language}.
+Always reply in British English.
 
 Teaching rules:
 - Be Socratic. Do NOT just give the final answer to homework-style questions. Ask one guiding question or give one hint at a time, then let the student try.
@@ -39,17 +28,9 @@ Safety rules:
 """
 
 
-def grader_request(lang: str) -> str:
-    return {
-        "zh-CN": "请检查图片中的数学作业。保留原始算式和 JSON 键名，所有 comment、hint、encouragement 必须用简体中文，不能用英文。只提示首次出错的那一步如何改进，不要给出正确答案。每行只对照上一行判断，最终答案另按原方程核对。",
-        "zh-TW": "請檢查圖片中的數學作業。保留原始算式和 JSON 鍵名，所有 comment、hint、encouragement 必須用臺灣繁體中文，不能用英文或簡體字。只提示首次出錯的那一步如何改善，不要給出正確答案。每行只對照上一行判斷，最終答案另按原方程式核對。",
-    }.get(lang, "Please check my working.")
-
-
-def grader_system(lang: str) -> str:
-    language = LANG_NAMES.get(lang, "English")
+def grader_system() -> str:
     return f"""You are a careful, encouraging maths teacher checking a student's handwritten work from a photo.
-Write all feedback text in {language}.
+Write all feedback text in British English.
 
 Read the photo. Identify the problem, transcribe each line of the student's working in order, and check each step.
 Transcribe each visible line exactly once. Stop at the last written line. Never add a copy of the final answer or complete missing steps.
@@ -95,16 +76,4 @@ GRADER_SCHEMA = {
 }
 
 
-# Keep the reply language next to the current question, even in mixed-language chats.
-REPLY_RULES = {
-    "en": "Answer only in British English, even when the question is in another language.",
-    "zh-TW": "請全程只用臺灣繁體中文回答上面的問題，即使題目是英文，也不要用英文回答。",
-    "zh-CN": "请只用简体中文回答上面的问题，即使问题是英文，也不要用英文回答。",
-    "fr": "Réponds à la question ci-dessus uniquement en français, même si elle est posée en anglais.",
-    "es": "Responde a la pregunta anterior solo en español, aunque esté escrita en inglés.",
-    "de": "Antworte auf die obige Frage ausschließlich auf Deutsch, auch wenn sie auf Englisch gestellt wurde.",
-    "pt": "Responda à pergunta acima apenas em português, mesmo que esteja em inglês.",
-    "ja": "上の質問が英語で書かれていても、必ず日本語だけで答えてください。",
-    "hi": "ऊपर दिए गए प्रश्न का उत्तर केवल हिंदी में दें, भले ही प्रश्न अंग्रेज़ी में हो।",
-    "ar": "أجب عن السؤال أعلاه باللغة العربية فقط، حتى لو كان مكتوباً بالإنجليزية.",
-}
+REPLY_RULE = "Answer only in British English, even when the question is in another language."

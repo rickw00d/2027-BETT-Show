@@ -48,12 +48,6 @@
       <button class="btn" id="retryCamera" type="button" hidden>Retry camera</button>
       <button class="btn" id="snap" disabled>📸 Check my work</button>
       <button class="btn ghost" id="again" hidden>↺ Try another</button>
-      <select id="lang" aria-label="Feedback language">
-        <option value="en">English</option><option value="es">Spanish</option><option value="fr">French</option>
-        <option value="de">German</option><option value="pt">Portuguese</option><option value="ar">Arabic</option>
-        <option value="hi">Hindi</option><option value="ja">Japanese</option><option value="zh-TW">Traditional Chinese</option>
-        <option value="zh-CN">Simplified Chinese</option>
-      </select>
       <select id="camera" aria-label="Camera"></select>
       <button class="btn ghost" id="tunerBtn" type="button">⚙ Camera</button>
     </div>
@@ -246,7 +240,7 @@ async function check() {
   document.getElementById("how").hidden = true;
   result.innerHTML = "";
   try {
-    Edge.renderGrade(result, await Edge.grade(img, document.getElementById("lang").value, sid));
+    Edge.renderGrade(result, await Edge.grade(img, sid));
   } catch (e) {
     result.innerHTML = `<div class="tip">Something went wrong: ${Edge.esc(e.message)}</div>`;
   }

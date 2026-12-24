@@ -9,16 +9,15 @@ LINES = [PROBLEM, "2x + 6 = 14", "2x = 20", "x = 10"]
 
 class Maths(unittest.TestCase):
     def test_incorrect_model(self):
-        for lang, word in [("en", "step 3"), ("zh-TW", "請看"), ("zh-CN", "请看")]:
-            result = dict(readable=True, problem="Solve " + PROBLEM,
-                          steps=[dict(text=t, comment="x = 7") for t in LINES],
-                          final_answer_correct=True, hint="x = 7", encouragement="x = 7")
-            verify(result, lang)
-            self.assertEqual([s["ok"] for s in result["steps"]], [True, True, False, True])
-            self.assertFalse(result["final_answer_correct"])
-            self.assertEqual(result["first_error_step"], 3)
-            self.assertNotIn("x = 7", str(result))
-            self.assertIn(word, result["hint"])
+        result = dict(readable=True, problem="Solve " + PROBLEM,
+                      steps=[dict(text=t, comment="x = 7") for t in LINES],
+                      final_answer_correct=True, hint="x = 7", encouragement="x = 7")
+        verify(result)
+        self.assertEqual([s["ok"] for s in result["steps"]], [True, True, False, True])
+        self.assertFalse(result["final_answer_correct"])
+        self.assertEqual(result["first_error_step"], 3)
+        self.assertNotIn("x = 7", str(result))
+        self.assertIn("step 3", result["hint"])
 
     def test_final_answer_and_work_are_independent(self):
         proof = check(PROBLEM, ["2x=20", "x=4"])

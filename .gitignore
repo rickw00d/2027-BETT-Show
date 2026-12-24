@@ -16,3 +16,6 @@ outputs/
 # Cloudflare connector credentials must stay outside the checkout.
 .cloudflared/
 tunnel-token
+
+# Editor swap files may contain local credentials
+*.swp

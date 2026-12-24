@@ -1,7 +1,7 @@
 // Run on an isolated, empty local demo only.
 const {chromium}=require("playwright"), assert=require("node:assert/strict");
 (async()=>{
- const base=process.env.DEMO_TEST_URL||"http://127.0.0.1:8000", browser=await chromium.launch({channel:"msedge",headless:true});
+ const base=process.env.DEMO_TEST_URL||"http://127.0.0.1:8000", browser=await chromium.launch({channel:process.env.DEMO_BROWSER||"msedge",headless:true});
  try{
  const [t,a,b]=await Promise.all([1,2,3].map(()=>browser.newPage()));
  const errors=[];
@@ -34,7 +34,19 @@ const {chromium}=require("playwright"), assert=require("node:assert/strict");
  await t.waitForFunction(()=>document.querySelectorAll("#jobs .done").length===2,null,{timeout:90000});
  console.log(await t.innerText("#summary"),await t.innerText("#engine"));
  await b.fill("#q","Why is the sky blue?");await b.click("#send");
- await b.waitForSelector("#chat .meta",{timeout:60000});
+ // Queued and thinking states also use .meta. Wait for the finished answer.
+ const listen=await b.waitForSelector("#chat .voice-controls button",{timeout:60000});
+ assert.equal(await b.locator("html").getAttribute("lang"),"en-GB");
+ const [speech]=await Promise.all([
+   b.waitForResponse(r=>new URL(r.url()).pathname==="/api/speech"),
+   listen.click()
+ ]);
+ assert.equal(speech.status(),200);
+ assert.equal(speech.headers()["content-language"],"en-GB");
+ assert.equal(speech.headers()["content-type"],"audio/wav");
+ await b.waitForFunction(()=>document.querySelector("#chat .voice-controls [role=status]").textContent==="Playing");
+ await listen.click();
+ console.log("British English playback started and stopped OK");
  console.log((await b.innerText("#chat")).slice(-180));
  assert.deepEqual(errors,[]);
  t.once("dialog",d=>d.accept());await t.click("#reset");

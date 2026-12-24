@@ -23,6 +23,11 @@
   .join { text-align: center; display: flex; flex-direction: column; gap: 1rem; }
   .join img { width: 100%; background: #fff; border: 3px solid var(--line); border-radius: 1rem; padding: 1rem; }
   .join .big { font-family: var(--font); font-size: 1.8rem; font-weight: 700; color: var(--accent); }
+  .join-steps { display: grid; gap: .75rem; }
+  .join-step { display: grid; justify-items: center; gap: .35rem; }
+  .join-step img { width: clamp(116px, 11rem, 210px); height: auto; padding: .3rem; }
+  .join-step h2 { color: var(--accent); font-size: 1.3rem; margin: 0; }
+  .join-step p, .join-step a { font-size: .95rem; margin: 0; overflow-wrap: anywhere; }
   .join .tip { text-align: left; font-size: 1.1rem; }
 
   .center { display: grid; grid-template-rows: auto 1fr; gap: 1.5rem; min-height: 0; }
@@ -87,9 +92,30 @@
 
 <main>
   <div class="join">
-    <img src="/qr.svg" alt="Scan to join">
-    <div class="big">Scan to join the class</div>
-    <div class="tip">1. Join Wi-Fi <b id="ssid">…</b><br>2. Scan the code<br>3. Ask the tutor, or photograph your maths</div>
+    <div id="joinDefault" hidden>
+      <img id="studentQr" alt="QR code for the student page">
+      <div class="big">Scan to open the student page</div>
+      <div id="joinNetwork" class="tip" hidden>Connect to <b id="ssid"></b> before scanning.</div>
+    </div>
+    <section id="joinHotspot" aria-label="Join the class" hidden>
+      <div class="join-steps">
+        <div class="join-step">
+          <h2>1. Join EdgeXpert Wi-Fi</h2>
+          <img id="hotspotWifiQr" alt="QR code to join EdgeXpert Wi-Fi">
+          <p id="hotspotSsid"></p>
+        </div>
+        <div class="join-step">
+          <h2>2. Open the student page</h2>
+          <img id="hotspotStudentQr" alt="QR code for the student page on EdgeXpert Wi-Fi">
+          <a id="hotspotStudentUrl"></a>
+          <div class="tip">Connection problems? Stay on Wi-Fi and keep mobile data off until you finish the demo. Then switch it back on.</div>
+        </div>
+      </div>
+    </section>
+    <div id="joinRehearsal">
+      <div class="big">Local rehearsal</div>
+      <div class="tip">Open <a href="/m">the student page</a> on this computer.</div>
+    </div>
   </div>
 
   <div class="center">
@@ -145,14 +171,39 @@ const series = [];
 let lastRun;
 const MAX_POINTS = 180;
 
-fetch("/api/info").then(r => r.json()).then(i => {
-  $("ssid").textContent = i.wifi_ssid;
-  document.querySelector(".eyebrow").textContent=i.device+" · Live";
-  if(["localhost","127.0.0.1","[::1]"].includes(new URL(i.public_url).hostname)){
-    document.querySelector(".join").innerHTML='<div class="big">Local rehearsal</div><div class="tip">Open /m on this computer. Simulated requests are counted separately from live activity.</div>';
+async function showJoining(info) {
+  const loopback = ["localhost", "127.0.0.1", "[::1]"];
+  if (!info.internet && loopback.includes(location.hostname)) {
+    try {
+      const response = await fetch("/hotspot/status", {cache: "no-store"});
+      if (response.ok) {
+        const hotspot = await response.json();
+        if (hotspot.enabled) {
+          $("hotspotWifiQr").src = "/hotspot/wifi.svg";
+          $("hotspotStudentQr").src = "/hotspot/student.svg";
+          $("hotspotSsid").textContent = hotspot.ssid;
+          $("hotspotStudentUrl").href = hotspot.student_url;
+          $("hotspotStudentUrl").textContent = hotspot.student_url;
+          $("joinRehearsal").hidden = true;
+          $("joinHotspot").hidden = false;
+          return;
+        }
+      }
+    } catch { /* Use the regular classroom invitation if the hotspot is unavailable. */ }
   }
-  document.querySelector(".join").append(run);
+  if (!loopback.includes(new URL(info.public_url).hostname)) {
+    $("studentQr").src = "/qr.svg";
+    $("ssid").textContent = info.wifi_ssid;
+    $("joinNetwork").hidden = !info.wifi_ssid;
+    $("joinRehearsal").hidden = true;
+    $("joinDefault").hidden = false;
+  }
+}
+
+fetch("/api/info").then(r => r.json()).then(i => {
+  document.querySelector(".eyebrow").textContent=i.device+" · Live";
   $("models").textContent = `Tutor: ${i.tutor_model.split("/").pop()} · Handwriting: ${i.grader_model.split("/").pop()}`;
+  return showJoining(i);
 });
 
 function setBar(id, pct) { $(id).style.width = Math.max(0, Math.min(100, pct || 0)) + "%"; }

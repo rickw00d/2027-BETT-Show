@@ -24,9 +24,9 @@ if [[ "${1:-}" == "--preflight" ]]; then
     warn "Check classroom/.venv and requirements.txt."
   fi
   if (cd classroom && .venv/bin/python -m app.voice); then
-    echo "OK     All classroom voices generated audio. Use Listen to check the speaker."
+    echo "OK     The British English voice generated audio. Use Listen to check the speaker."
   else
-    warn "Check the missing languages and run classroom/setup-voice.sh before the show."
+    warn "Check the British English voice and run classroom/setup-voice.sh before the show."
   fi
   found=0
   for device in /dev/video[0-9]*; do

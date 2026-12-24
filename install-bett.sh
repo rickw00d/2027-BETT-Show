@@ -25,7 +25,7 @@ if [[ $mode == lan ]]; then
 fi
 mkdir -p .bett
 missing=()
-for pkg in ca-certificates curl iproute2 python3-venv libespeak-ng1 psmisc zstd xdg-utils; do
+for pkg in ca-certificates curl iproute2 python3-venv psmisc zstd xdg-utils; do
   if [[ $(dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null || true) != 'install ok installed' ]]; then
     missing+=("$pkg")
   fi

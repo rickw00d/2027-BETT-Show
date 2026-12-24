@@ -1,7 +1,7 @@
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=require("node:fs");
 (async()=>{
  const dir="../outputs/student/";fs.mkdirSync(dir,{recursive:true});
- const browser=await chromium.launch({channel:"msedge",headless:true});
+ const browser=await chromium.launch({channel:process.env.DEMO_BROWSER||"msedge",headless:true});
  try{
  const p=await browser.newPage(), errors=[],routes=[],questions=[];
  p.on("pageerror",e=>errors.push(String(e)));
@@ -17,7 +17,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
   }
   return r.fulfill({json:{text:"",pending:true}});
  });
- await p.goto("http://127.0.0.1:8000/m");p.setDefaultTimeout(5000);
+ await p.goto((process.env.DEMO_TEST_URL||"http://127.0.0.1:8000")+"/m");p.setDefaultTimeout(5000);
  async function snap(w,n){
   await p.setViewportSize({width:w,height:w<500?844:830});
   await p.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].filter(i=>i.src).map(i=>i.decode()));scrollTo(0,0)});
@@ -39,7 +39,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
  await p.click("#moreQuestions");
  assert(!(await p.locator(".chips button").allTextContents()).some(text=>second.includes(text)));
  assert.equal(questions.length,0);
- await p.selectOption("#lang","zh-TW");
+ assert.equal(await p.locator("#lang").count(),0);
  await p.fill("#q","Keep my draft");
  const seen=new Set();
  for(const level of ["primary","secondary","sixth"]){
@@ -56,7 +56,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
      await p.waitForSelector("#send:enabled");
      const body=questions.at(-1);
      assert.equal(body.messages.at(-1).content,text);
-     assert.equal(body.level,level);assert.equal(body.lang,"zh-TW");
+     assert.equal(body.level,level);assert.equal(body.lang,undefined);
      assert.equal(await p.inputValue("#q"),"Keep my draft");
      assert.equal(await p.locator(".msg.user").count(),seen.size);
    }

@@ -36,18 +36,15 @@ EdgeXpert 請依 [安裝指南](../INSTALL.md#internet-mode) 設定專用 Cloudf
 
 ## Speaker playback
 
-On Ubuntu, install the system package `libespeak-ng1` for Hindi if missing. Run `./setup-voice.sh` once from the classroom directory with internet access. This installs the Python packages and checks the downloaded Piper files against `voice-models.sha256`. Models in `.bett/voice` stay outside Git. Run `../launch-bett.sh --preflight` to generate a sample in every language before the show.
+Run `./setup-voice.sh` once from the classroom directory with internet access. It installs Piper and checks the British English voice files against `voice-models.sha256`. Models in `.bett/voice` stay outside Git. Run `../launch-bett.sh --preflight` to check the voice before the show.
 
-1. In **Ask the tutor**, select **Reply and playback language**, type a question and choose **Listen** after the response appears. Each reply keeps its original voice when you change languages. Select **Stop** to interrupt it.
-2. For maths, select the language before submitting the photo. Select **Listen to hint** when a hint appears.
-3. In **Teacher workspace**, choose work and write feedback. **Preview language** controls the teacher’s preview. Automatic detection may struggle with very short or mixed passages. Choose the language manually if necessary. Changing the voice does not translate the text.
-4. **Preview aloud** plays the draft on the teacher’s device. Anyone nearby can hear it, so use anonymous demo work. Editing the draft stops playback. Check recipients and choose **Approve and share**. Only the selected students can play that feedback.
-5. Students choose **Reply and playback language** or the camera station’s language menu. **Listen to feedback** uses the current student selection, even for an earlier message. When translation is needed, the classroom computer translates the approved text on demand. Compare the labelled AI translation with **Original teacher feedback** if unsure. Changing language stops playback. Select **Listen to feedback** again to hear the new language.
+1. In **Ask the tutor**, type a question and choose **Listen** after the response appears. Select **Stop** to interrupt it.
+2. After checking a maths photo on the student page or camera station, select **Listen to hint** when a hint appears.
+3. In **Teacher workspace**, choose work and write feedback. **Preview aloud** plays the draft on the teacher's device. Editing the draft stops playback. Check recipients and choose **Approve and share**.
+4. Selected students can choose **Listen to feedback** to hear the teacher's approved text.
 
-The classroom computer generates audio in memory. Playback uses the output of the device running the page. No microphone is needed. A locally installed browser voice can provide backup if the corresponding service voice fails. Traditional and Simplified Chinese share one Mandarin voice. The Japanese and Hindi voices use different synthesis engines and may sound less natural.
-
-The EdgeXpert uses `MULTILINGUAL_TUTOR_MODEL=qwen3.6:35b-a3b-mtp-q4_K_M` for non-English tutor replies. On another host, set this optional variable in `.env` only if the model is installed. Otherwise the default tutor model handles all languages. The English tutor, simulator and photo grader keep their existing configurations.
+The classroom computer generates audio in memory. Playback uses the output of the device running the page. A locally installed English browser voice can provide backup if the classroom voice is unavailable.
 
 ### Voice credits
 
-[Piper voice models](https://huggingface.co/rhasspy/piper-voices) include Jenny Dioco (English), Chaowen (Mandarin), Davefx (Spanish), Thorsten (German), Faber (Brazilian Portuguese), [SIWIS](https://datashare.is.ed.ac.uk/handle/10283/2353) (French) and [ClArTTS](https://www.clartts.com/) (Arabic). The SIWIS and ClArTTS datasets use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Japanese uses pyopenjtalk-plus and HTS Voice Mei, © 2009–2013 Nagoya Institute of Technology, released by the MMDAgent Project Team under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Hindi uses eSpeak NG.
+[Piper voice models](https://huggingface.co/rhasspy/piper-voices) include Jenny Dioco (British English).

@@ -4,39 +4,43 @@ from unittest.mock import AsyncMock, patch
 from fastapi.testclient import TestClient
 from app.main import app
 from app.room import room
-from app.voice import spoken
 
 
-class FeedbackPlayback(unittest.TestCase):
+class EnglishOnly(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
-        self.message = {"text":"Check 2x + 6 = 14.", "lang":"en"}
-        room.published["recipient"] = self.message
+
+    def test_approved_feedback_is_delivered_verbatim_to_selected_student(self):
+        message = {"text": "Check 2x + 6 = 14."}
+        room.published["recipient"] = message
         self.addCleanup(room.published.pop, "recipient", None)
+        old_fields = {"target": "fr", "original": message["text"]}
 
-    def read(self, target, sid="recipient"):
-        return self.client.post("/api/inbox",json=dict(
-            session_id=sid, target=target, original=self.message["text"]))
+        self.assertEqual(self.client.post("/api/inbox", json={
+            "session_id": "recipient", **old_fields
+        }).json(), message)
+        self.assertEqual(self.client.post("/api/inbox", json={
+            "session_id": "other", **old_fields
+        }).json(), {"text": ""})
 
-    def test_selected_language_and_original(self):
-        with patch("app.feedback.llm.chat", new=AsyncMock(return_value=("请检查 {M1}。",{}))) as call:
-            self.assertEqual(self.read("zh-TW","other").status_code,409)
-            self.assertEqual(self.read("xx").status_code,422)
-            call.assert_not_awaited()
-            self.assertEqual(self.read("zh-TW").json(),{"text":"請檢查 2x + 6 = 14。","lang":"zh-TW"})
-            self.assertEqual(self.read("zh-CN").json()["text"],"请检查 2x + 6 = 14。")
-            self.assertEqual(self.client.post("/api/inbox",json={"session_id":"recipient"}).json(),self.message)
+    def test_tutor_and_grader_ignore_legacy_language(self):
+        async def stream(*args, **kwargs):
+            self.assertIn("British English", args[2][0]["content"])
+            self.assertIn("British English", args[2][-1]["content"])
+            yield {"type": "text", "text": "Try dividing both sides."}
 
-    def test_stale_or_changed_maths(self):
-        with patch("app.feedback.llm.chat", new=AsyncMock(return_value=("答案是 5",{}))):
-            self.assertEqual(self.read("zh-CN").status_code,503)
-        async def replace(*args, **kwargs):
-            room.published.pop("recipient")
-            return "请检查 {M1}。",{}
-        with patch("app.feedback.llm.chat",replace):
-            self.assertEqual(self.read("zh-CN").status_code,409)
+        with patch("app.main.llm.stream_chat", stream):
+            response = self.client.post("/api/tutor", json={
+                "session_id": "test-english", "lang": "fr",
+                "messages": [{"role": "user", "content": "Comment résoudre 2x = 8 ?"}],
+            })
+            self.assertIn("Try dividing both sides.", response.text)
 
-    def test_mandarin(self):
-        self.assertEqual(spoken("2x - 6 = -4","zh-TW"),"2艾克斯减6等于负4")
-        self.assertEqual(spoken("x-3","zh-CN"),"艾克斯减3")
-        self.assertIn("EdgeXpert",spoken("使用 EdgeXpert。","zh-TW"))
+        with patch("app.main.llm.chat", new=AsyncMock(return_value=(
+            '{"readable": true, "problem": "2x = 8", "steps": [{"text": "4x = 8"}]}', {}
+        ))) as chat:
+            response = self.client.post("/api/grade", json={
+                "session_id": "test-english", "lang": "fr", "image": "data:image/png;base64,QQ==",
+            })
+            self.assertIn("British English", chat.await_args.args[2][0]["content"])
+            self.assertIn("step 1", response.json()["result"]["hint"])

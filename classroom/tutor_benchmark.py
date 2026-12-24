@@ -45,7 +45,7 @@ async def local_server(app):
 async def pupil(client, gate, number, prompt, timeout):
     row = dict(pupil=f"S{number:02}", status="incomplete", queue_s=None,
                ttft_s=None, complete_s=None, active_at_start=0, tokens=None)
-    body = dict(session_id=f"bench-{number}", level="secondary", lang="en",
+    body = dict(session_id=f"bench-{number}", level="secondary",
                 messages=[dict(role="user", content=prompt)])
     await gate.wait()
     sent = row["_sent"] = clock()

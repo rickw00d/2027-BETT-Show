@@ -9,5 +9,4 @@
 .voice-controls[hidden]{display:none!important}
 #previewAudio{margin:12px 0}
 #previewAudio[hidden]{display:none}
-#voiceLang{display:block;max-width:100%;padding:9px 12px;margin:5px 0;font:inherit;color:#112943;background:white;border:1px solid #657d94;border-radius:8px}
 .voice-controls{direction:ltr}

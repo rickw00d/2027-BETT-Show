@@ -1,7 +1,7 @@
 const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("node:assert/strict");
 (async()=>{
  const dir="../outputs/review/";fs.mkdirSync(dir,{recursive:true});
- const browser=await chromium.launch({channel:"msedge",headless:true});
+ const browser=await chromium.launch({channel:process.env.DEMO_BROWSER||"msedge",headless:true});
  try{
  const p=await browser.newPage(), logs=[];
  p.on("pageerror",e=>{throw e});
@@ -9,7 +9,7 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
  await p.route("**/api/teacher/state",r=>r.fulfill({json:data}));
  await p.route("**/api/teacher/draft",r=>r.fulfill({json:{text:"Try drawing two groups of three cubes. What happens to the 3 when you expand the brackets?"}}));
  await p.route("**/api/teacher/approve",r=>r.fulfill({json:{sent:1}}));
- await p.goto("http://127.0.0.1:8000/teacher");await p.waitForSelector("#live:not(:empty)");
+ await p.goto((process.env.DEMO_TEST_URL||"http://127.0.0.1:8000")+"/teacher");await p.waitForSelector("#live:not(:empty)");
  await p.evaluate(()=>document.fonts.ready);
  async function snap(w,n){
   await p.setViewportSize({width:w,height:w>900?880:844});

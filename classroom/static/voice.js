@@ -20,11 +20,11 @@ const Voice = (() => {
 
   function chunks(text) {
     const list = [];
-    const limit = /[\u3040-\u30ff\u3400-\u9fff]/.test(text) ? 85 : 220;
+    const limit = 220;
     while (text.length > limit) {
       const part = text.slice(0, limit);
-      let cut = Math.max(...Array.from(part.matchAll(/[。！？؟।.!?](?=\s|$)|[。！？]/gu),m=>m.index+1));
-      if (cut < 25) cut = Math.max(part.lastIndexOf(" "),part.lastIndexOf("，")+1);
+      let cut = Math.max(...Array.from(part.matchAll(/[.!?](?=\s|$)/g),m=>m.index+1));
+      if (cut < 25) cut = part.lastIndexOf(" ");
       if (cut < 1) cut = limit;
       if (/[\uD800-\uDBFF]/.test(text[cut-1])) cut--;
       list.push(text.slice(0, cut).trim());
@@ -37,9 +37,8 @@ const Voice = (() => {
   function localVoice(job, text) {
     const synth = window.speechSynthesis;
     const voices = synth?.getVoices().filter(v => v.localService) || [];
-    const code = job.lang.toLowerCase();
-    const voice = voices.find(v => v.lang.toLowerCase() === code) ||
-      voices.find(v => v.lang.toLowerCase().split("-")[0] === code.split("-")[0]);
+    const voice = voices.find(v => v.lang.toLowerCase() === "en-gb") ||
+      voices.find(v => v.lang.toLowerCase().split("-")[0] === "en");
     if (!voice) return false;
     const line = new SpeechSynthesisUtterance(text);
     line.voice = voice;
@@ -62,14 +61,13 @@ const Voice = (() => {
     try {
       const response = await fetch("/api/speech", {
         method:"POST", headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({text,lang:job.lang}), signal:job.controller.signal, cache:"no-store"
+        body:JSON.stringify({text}), signal:job.controller.signal, cache:"no-store"
       });
       if (current !== job) return;
       if (!response.ok) {
         if (response.status === 503 && localVoice(job, text)) return;
         return stop(response.status === 429 ? "Voice busy. Try again." : "Audio unavailable for this passage.");
       }
-      if (job.lang === "auto") job.lang = response.headers.get("Content-Language") || "auto";
       const blob = await response.blob();
       if (current !== job) return;
       job.url = URL.createObjectURL(blob);
@@ -83,7 +81,7 @@ const Voice = (() => {
     }
   }
 
-  function add(parent, getText, lang = "en", label = "Listen") {
+  function add(parent, getText, label = "Listen") {
     const group = document.createElement("div");
     group.className = "voice-controls";
     const button = document.createElement("button");
@@ -94,24 +92,16 @@ const Voice = (() => {
     status.setAttribute("role", "status");
     group.append(button, status);
     parent.append(group);
-    button.onclick = async () => {
+    button.onclick = () => {
       const toggle = current?.button === button;
       stop();
       if (toggle) return;
-      const language = typeof lang === "function" ? lang() : lang;
-      const job = {button, label, status, lang:language, controller:new AbortController()};
+      const job = {button, label, status, controller:new AbortController()};
       current = job;
       button.textContent = "Stop";
       button.setAttribute("aria-pressed", "true");
-      status.textContent = "Preparing playback…";
-      try {
-        const text = await getText(job.controller.signal);
-        if (current !== job) return;
-        job.parts = chunks(text.trim().replace(/\s+/g, " "));
-        next(job);
-      } catch {
-        if (current === job) stop("Could not prepare this language. Try again or change the language.");
-      }
+      job.parts = chunks(getText().trim().replace(/\s+/g, " "));
+      next(job);
     };
     return button;
   }

@@ -265,8 +265,6 @@ def gateway(host, teacher, student, transport=None, *, folder=None):
                 digest = hmac.new(salt, (key + sid).encode(), hashlib.sha256).hexdigest()
                 prefix = "station-" if sid.startswith("station-") else ""
                 data["session_id"] = prefix + digest[:40] + sid[-5:]
-                if path == "/api/inbox" and data.get("target") and not limits.allow(("translate", key), 15):
-                    return Response(status_code=429)
             try:
                 body = json.dumps(data, allow_nan=False).encode()
             except (ValueError, RecursionError):

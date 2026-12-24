@@ -58,31 +58,12 @@ class Check:
     def error(self):
         return self.valid.index(False) + 1 if False in self.valid else None
 
-    def hint(self, lang="en"):
-        translations = {
-            "es": ("En el paso {n}, ¿hiciste la misma operación en ambos lados de {prev}?", "¿Cómo puedes despejar {x}?", "Comprueba la solución en la ecuación original."),
-            "fr": ("À l’étape {n}, as-tu fait la même opération des deux côtés de {prev} ?", "Comment isoler {x} ?", "Vérifie ta solution dans l’équation de départ."),
-            "de": ("Hast du in Schritt {n} auf beiden Seiten von {prev} dieselbe Rechenoperation ausgeführt?", "Wie kannst du {x} isolieren?", "Prüfe die Lösung in der ursprünglichen Gleichung."),
-            "pt": ("No passo {n}, fizeste a mesma operação nos dois lados de {prev}?", "Como podes isolar {x}?", "Verifica a solução na equação original."),
-            "ar": ("في الخطوة {n}، هل أجريت العملية نفسها على طرفي المعادلة {prev}؟", "كيف تعزل {x}؟", "تحقق من الحل بالتعويض في المعادلة الأصلية."),
-            "hi": ("चरण {n} में क्या आपने {prev} के दोनों पक्षों पर एक ही संक्रिया की?", "{x} को अकेला कैसे करेंगे?", "मूल समीकरण में अपना उत्तर रखकर जाँचें।"),
-            "ja": ("手順 {n} で {prev} の両辺に同じ操作をしましたか？", "{x} だけを片側に残すにはどうしますか？", "元の式に答えを代入して確かめましょう。"),
-        }
-        if lang in translations:
-            template = translations[lang][0 if self.error else 1 if not self.finished else 2]
-            return template.format(n=self.error, prev=self.previous, x=self.variable)
+    def hint(self):
         if self.error:
-            options = (
-                f"Look at {self.previous}. Did you apply the same operation to both sides in step {self.error}?",
-                f"请看 {self.previous}。第 {self.error} 步对等式两边做了相同的运算吗？",
-                f"請看 {self.previous}。第 {self.error} 步對等式兩邊做了相同的運算嗎？")
-        elif not self.finished:
-            options = (f"How can you isolate {self.variable}?", f"怎样让 {self.variable} 单独在等式一边？",
-                       f"怎樣讓 {self.variable} 單獨在等式一邊？")
-        else:
-            options = ("Check your answer by substituting it into the original equation.",
-                       "把答案代回原方程检查。", "把答案代回原方程式檢查。")
-        return options[{"zh-CN": 1, "zh-TW": 2}.get(lang, 0)]
+            return f"Look at {self.previous}. Did you apply the same operation to both sides in step {self.error}?"
+        if not self.finished:
+            return f"How can you isolate {self.variable}?"
+        return "Check your answer by substituting it into the original equation."
 
 
 def check(problem, working):
@@ -121,7 +102,7 @@ def repeated_lines(working):
     return [i + 1 for i in range(1, len(lines)) if lines[i] and lines[i] == lines[i-1]]
 
 
-def verify(result, lang):
+def verify(result):
     if not result.get("readable"):
         return
     steps = result.get("steps", [])
@@ -135,4 +116,4 @@ def verify(result, lang):
         step.update(ok=ok, comment="")
     result.update(verification="sympy", first_error_step=checked.error,
                   final_answer_correct=checked.correct, finished=checked.finished,
-                  hint=checked.hint(lang), encouragement="")
+                  hint=checked.hint(), encouragement="")

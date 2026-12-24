@@ -29,12 +29,6 @@
         <option value="secondary" selected>Secondary (11–16)</option>
         <option value="sixth">Sixth form (16–18)</option>
       </select></label>
-      <label>Reply and playback language<select id="lang" aria-label="Language">
-        <option value="en">English</option><option value="es">Spanish</option><option value="fr">French</option>
-        <option value="de">German</option><option value="pt">Portuguese</option><option value="ar">Arabic</option>
-        <option value="hi">Hindi</option><option value="ja">Japanese</option><option value="zh-TW">Traditional Chinese</option>
-        <option value="zh-CN">Simplified Chinese</option>
-      </select></label>
     </div>
   </div>
   <aside id="inbox" hidden role="status"></aside>
@@ -149,7 +143,6 @@ async function ask(example) {
   const text = example ?? q.value.trim();
   if (!text || send.disabled) return;
   Voice.stop();
-  const language = document.getElementById("lang").value;
   if (!example) { q.value = ""; q.style.height = "auto"; }
   welcome.hidden = true;
   bubble("user", Edge.esc(text));
@@ -157,14 +150,13 @@ async function ask(example) {
   setSending(true);
 
   const bot = bubble("bot", '<span class="spinner"></span>');
-  bot.lang = language;
   bot.dir = "auto";
   let answer = "";
   const render = (meta = "") => { bot.innerHTML = Edge.md(answer) + meta; chat.scrollTop = chat.scrollHeight; };
   try {
     await Edge.streamPost("/api/tutor", {
       session_id: sid, messages: history.slice(-12),
-      level: level.value, lang: language,
+      level: level.value,
     }, (ev, data) => {
       if (ev === "queued") bot.innerHTML = `<span class="spinner"></span> <span class="meta">Lots of learners right now: you're in the queue…</span>`;
       else if (ev === "thinking" && !answer) bot.innerHTML = `<span class="spinner"></span> <span class="meta">Thinking…</span>`;
@@ -173,18 +165,28 @@ async function ask(example) {
       else if (ev === "done") {
         render();
         const passage = bot.innerText;
-        const voiceLang = data.safety ? "en" : language;
         const meta = document.createElement("div");
         meta.className = "meta";
         meta.textContent = "AI tutor";
         bot.append(meta);
-        if (passage.trim()) Voice.add(bot, () => passage, voiceLang);
+        if (passage.trim()) Voice.add(bot, () => passage);
         chat.scrollTop = chat.scrollHeight;
       }
       else if (ev === "error") { answer = data.message; render(); }
     });
   } catch (e) {
-    answer = "Sorry, I couldn't reach the tutor. " + e.message; render();
+    const localWifi = location.protocol === "http:" && /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(location.hostname);
+    answer = localWifi && e instanceof TypeError
+      ? "I couldn’t reach the tutor. Stay on the classroom Wi-Fi, switch off mobile data and resend your question. Keep mobile data off until you finish the demo."
+      : "Sorry, I couldn't reach the tutor. " + e.message;
+    render();
+    // Keep connection errors out of the next model request.
+    history.pop();
+    answer = "";
+    if (!q.value) {
+      q.value = text;
+      q.dispatchEvent(new Event("input"));
+    }
   }
   if (answer) history.push({ role: "assistant", content: answer });
   setSending(false);
@@ -203,7 +205,7 @@ document.getElementById("photo").onchange = async e => {
   result.innerHTML = '<span class="spinner"></span> Checking each step…';
   try {
     const img = await Edge.fileToDataURL(file);
-    Edge.renderGrade(result, await Edge.grade(img, document.getElementById("lang").value, sid));
+    Edge.renderGrade(result, await Edge.grade(img, sid));
   } catch (err) {
     result.innerHTML = `<div class="tip">Couldn't check that photo: ${Edge.esc(err.message)}</div>`;
   }

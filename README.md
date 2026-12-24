@@ -1,10 +1,10 @@
 # BETT 2027 · MSI EdgeXpert AI Classroom
 
-Visitors can ask an AI tutor for a hint, photograph handwritten maths and listen to feedback. Teachers review work privately and choose which students receive their approved feedback. The demo runs on a local EdgeXpert with Ollama. Download the models and voices before disconnecting from the internet.
+Visitors can ask an AI tutor for a hint, photograph handwritten maths and listen to feedback in British English. Teachers review work privately and choose which students receive their approved feedback. The demo runs on a local EdgeXpert with Ollama. Download the models and voices before disconnecting from the internet.
 
 [Measure individual waiting times for 30 simultaneous questions](BENCHMARK.md)
 
-[Visitor video](Bett-2027-Multilingual-Visitor-Demo.mp4) · [Presentation brief](BETT_2027_BRIEF.md) · [GB10 measurements](evidence/gb10-classroom.csv)
+[Presentation brief](BETT_2027_BRIEF.md) · [GB10 measurements](evidence/gb10-classroom.csv)
 
 ## Choose where to connect
 
@@ -45,12 +45,14 @@ The launcher opens the teacher page and reuses a running classroom on port 8001.
 
 | Page on the EdgeXpert | What to try |
 | --- | --- |
-| [Student workspace](http://127.0.0.1:8001/m) | Choose a school level and reply language. Select **Show more questions** or type your own. |
+| [Student workspace](http://127.0.0.1:8001/m) | Choose a school level. Select **Show more questions** or type your own. |
 | [Teacher workspace](http://127.0.0.1:8001/teacher) | Review selected work, edit a draft and choose **Approve and share**. |
 | [Camera station](http://127.0.0.1:8001/station) | Allow camera access and check the live preview before showing a worksheet. |
 | [Class display](http://127.0.0.1:8001/wall) | Show classroom activity on a separate screen. |
 
 Each of the three school levels offers 120 sets of four English questions across maths, science, writing and biology. The browser combines topics, tasks and numbers locally. It remembers the remaining sets for each level until the cycle ends or site storage is cleared. Selecting a question sends it to the tutor. Changing the set alone does not.
+
+[Show Wi-Fi and student-page QR codes on the EdgeXpert display](INSTALL.md#show-two-qr-codes-for-the-edgexpert-hotspot).
 
 These links work on the host. For other devices, follow the [local network instructions](classroom/README.md#local-network). For rehearsal, data clearing and voice credits, see the [operator notes](classroom/DEMO.md).
 

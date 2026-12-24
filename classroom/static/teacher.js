@@ -3,7 +3,7 @@ if (["127.0.0.1","localhost","[::1]"].includes(location.hostname))
   $("settingsLink").href="http://127.0.0.1:8010/settings";
 let state, key="",busy=false,selectedJob=-1;
 let sentKey="";
-const feedbackKey=()=>JSON.stringify([ids(),$("draft").value.trim(),readingLanguage()]);
+const feedbackKey=()=>JSON.stringify([ids(),$("draft").value.trim()]);
 const recipients=()=>state.entries.filter(e=>ids().includes(e.id)).map(e=>e.student).join(", ");
 const report=t=>$("status").textContent=t;
 const ids=()=>Array.from(document.querySelectorAll("#entries input:checked"),e=>e.value);
@@ -15,9 +15,7 @@ async function api(path,payload){
  return d;
 }
 const previewAudio=$("previewAudio");
-const readingLanguage=()=>$("voiceLang").value;
-$("voiceLang").onchange=()=>{Voice.stop();buttons()};
-Voice.add(previewAudio,()=>$("draft").value,readingLanguage,"Preview aloud");
+Voice.add(previewAudio,()=>$("draft").value,"Preview aloud");
 function buttons(){
  const n=ids().length;
  const sent=n && sentKey===feedbackKey();
@@ -39,7 +37,6 @@ function buttons(){
  $("claw").disabled=busy||!n||!state?.openclaw||!supported;
  $("clawHelp").textContent=!state?.openclaw?"OpenClaw is unavailable. Use Review selected work.":!supported?"Select only linear equations checked by SymPy to use OpenClaw.":"Private teaching idea and practice question. Only group counts are used.";
  $("draft").disabled=busy||!n;
- if(!$("draft").value.trim())$("voiceLang").value="auto";
  previewAudio.hidden=busy||!n||!$("draft").value.trim();
  if(previewAudio.hidden)Voice.stop();
  $("share").disabled=!!sent||busy||!n||!$("draft").value.trim();
@@ -161,7 +158,7 @@ $("draft").oninput=()=>{Voice.stop();report("");buttons()};
 async function review(share,summary=false,claw=false){
  const selected=ids(), body={ids:selected};
  const draftKey=feedbackKey(),names=recipients();
- if(share){body.text=$("draft").value;body.lang=readingLanguage()}
+ if(share)body.text=$("draft").value;
  if(summary&&!claw)body.summary=true;
  busy=true;buttons();report(share?"Sharing…":claw?"OpenClaw is preparing a private teaching idea…":"Drafting locally…");
  try{
@@ -169,7 +166,7 @@ async function review(share,summary=false,claw=false){
   if(share){sentKey=draftKey;report("Feedback shared with "+names+".")}
   else if(JSON.stringify(selected)===JSON.stringify(ids())){
     if(summary){$("private").textContent=claw?"OpenClaw · Check before use\n"+r.text:r.text;report("Teacher only. This analysis stays private.")}
-    else{$("voiceLang").value="auto";$("draft").value=r.text;report(r.source==="sympy"?"SymPy checked the equations. Review the transcription before sharing.":r.checked?"Rule-based distribution hint. Review before sharing.":"Private AI draft. Review before sharing.")}
+    else{$("draft").value=r.text;report(r.source==="sympy"?"SymPy checked the equations. Review the transcription before sharing.":r.checked?"Rule-based distribution hint. Review before sharing.":"Private AI draft. Review before sharing.")}
   }else report("Selection changed. Request a new draft.");
  }catch(e){report(e.message)}
  finally{busy=false;buttons()}

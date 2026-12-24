@@ -98,14 +98,14 @@ const Edge = (() => {
     });
   }
 
-  async function grade(image, lang, sid) {
+  async function grade(image, sid) {
     const resp = await fetch("/api/grade", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image, lang, session_id: sid, send_to_teacher: !!document.querySelector("#reviewMode:checked") }),
+      body: JSON.stringify({ image, session_id: sid, send_to_teacher: !!document.querySelector("#reviewMode:checked") }),
     });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
-    return {...data, lang};
+    return data;
   }
 
   function renderGrade(el, data) {
@@ -140,7 +140,7 @@ const Edge = (() => {
       ${r.hint && !correct ? `<div class="tip">💡 <b>Hint:</b> ${esc(r.hint)}</div>` : ""}
       ${r.encouragement ? `<p style="color:var(--accent);font-weight:700">${esc(r.encouragement)}</p>` : ""}
       <div style="font-size:14px;color:var(--muted)">Checked in ${data.seconds}s · photo not stored</div>`;
-    if (r.hint && !correct) Voice.add(el, () => r.hint, data.lang, "Listen to hint");
+    if (r.hint && !correct) Voice.add(el, () => r.hint, "Listen to hint");
   }
 
   return { sessionId, startHeartbeat, streamPost, md, esc, frameToDataURL, fileToDataURL, grade, renderGrade };

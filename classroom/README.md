@@ -28,24 +28,22 @@ ollama pull qwen2.5vl:7b
 if [ ! -e .env ]; then
   sed 's|^PUBLIC_URL=.*|PUBLIC_URL=http://127.0.0.1:8001|' .env.ollama.example > .env
 fi
-grep -E '^(PUBLIC_URL|TUTOR_BASE_URL|GRADER_BASE_URL|TUTOR_MODEL|GRADER_MODEL|MULTILINGUAL_TUTOR_MODEL)=' .env
+grep -E '^(PUBLIC_URL|TUTOR_BASE_URL|GRADER_BASE_URL|TUTOR_MODEL|GRADER_MODEL)=' .env
 ```
 
 For a local rehearsal, confirm that both model endpoints are `http://127.0.0.1:11434/v1`, both models are `qwen2.5vl:7b` and `PUBLIC_URL` is `http://127.0.0.1:8001`. The shared sample file defaults to 8000 for Windows. The command above adjusts it only when creating a new file. Environment variables take precedence over the file.
 
-For the exhibition host's optional multilingual model, run `ollama pull qwen3.6:35b-a3b-mtp-q4_K_M` and, after the download succeeds, uncomment `MULTILINGUAL_TUTOR_MODEL=qwen3.6:35b-a3b-mtp-q4_K_M` in `.env`. Otherwise leave it commented to use the main tutor model. Speech synthesis requires the separate installation below.
-
 ## 3. Install offline speech
 
-From `classroom/`, install the Hindi speech library and the camera diagnostic utility if missing. The setup script installs the Python voice packages, checks the downloaded files against `voice-models.sha256` and tests audio generation.
+From `classroom/`, install the camera diagnostic utility if missing. The setup script installs the Python voice packages, checks the downloaded files against `voice-models.sha256` and tests audio generation.
 
 ```bash
-sudo apt-get install libespeak-ng1 psmisc
+sudo apt-get install psmisc
 ./setup-voice.sh
 .venv/bin/python -m pip check
 ```
 
-Expect audio for ten language settings, including Traditional and Simplified Chinese. Both Chinese options use a Mandarin voice. Check the [voice credits and rehearsal steps](DEMO.md#voice-credits) before the event.
+Expect audio in British English. Check the [voice credits and rehearsal steps](DEMO.md#voice-credits) before the event.
 
 ## 4. Launch and rehearse
 

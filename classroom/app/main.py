@@ -22,11 +22,10 @@ from fastapi.responses import FileResponse, RedirectResponse, Response, Streamin
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import config, llm, prompts, safety, maths
+from . import config, hotspot, llm, prompts, safety, maths
 from .stats import STATS, hardware_loop
 from .room import room, router
 from .voice import router as voice_router
-from .feedback import feedback_text
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 
@@ -46,6 +45,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="EdgeXpert Offline AI Classroom", lifespan=lifespan)
 app.include_router(router)
 app.include_router(voice_router)
+app.include_router(hotspot.router)
 room.slots = tutor_slots
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
@@ -111,7 +111,6 @@ async def info():
         "wifi_ssid": config.BOOTH_WIFI_SSID,
         "device": config.DEVICE_NAME,
         "tutor_model": config.TUTOR_MODEL,
-        "multilingual_tutor_model": config.MULTILINGUAL_TUTOR_MODEL,
         "grader_model": config.GRADER_MODEL,
         "max_tutor": config.MAX_TUTOR_GENERATIONS,
         "max_grader": config.MAX_GRADER_JOBS,
@@ -131,7 +130,6 @@ class TutorRequest(BaseModel):
     session_id: str = Field(max_length=64)
     messages: list[ChatMessage] = Field(min_length=1, max_length=50)
     level: str = "secondary"
-    lang: str = "en"
 
 
 @app.post("/api/tutor")
@@ -145,7 +143,7 @@ async def tutor(req: TutorRequest):
     STATS.touch(req.session_id)
     STATS.questions += 1
 
-    model = config.MULTILINGUAL_TUTOR_MODEL if req.lang != "en" else config.TUTOR_MODEL
+    model = config.TUTOR_MODEL
     options = {}
     if "gpt-oss" in model:
         options["reasoning_effort"] = "low"
@@ -153,8 +151,8 @@ async def tutor(req: TutorRequest):
         options["reasoning_effort"] = "none"
 
     history = [m.model_dump() for m in req.messages[-config.MAX_HISTORY_MESSAGES:]]
-    history[-1]["content"] += "\n\n" + prompts.REPLY_RULES.get(req.lang, prompts.REPLY_RULES["en"])
-    messages = [{"role": "system", "content": prompts.tutor_system(req.level, req.lang)}, *history]
+    history[-1]["content"] += "\n\n" + prompts.REPLY_RULE
+    messages = [{"role": "system", "content": prompts.tutor_system(req.level)}, *history]
 
     async def gen():
         blocked = safety.check_input(last.content)
@@ -182,7 +180,7 @@ async def tutor(req: TutorRequest):
             yield sse("start", {"queue_s": t0 - queue_start, "active": STATS.active_tutor})
             async for ev in llm.stream_chat(
                 config.TUTOR_BASE_URL, model, messages,
-                max_tokens=config.MAX_TUTOR_TOKENS, temperature=0.6 if req.lang == "en" else 0.2,
+                max_tokens=config.MAX_TUTOR_TOKENS, temperature=0.6,
                 **options,
             ):
                 if ev["type"] == "usage":
@@ -201,10 +199,6 @@ async def tutor(req: TutorRequest):
                     yield sse("replace", {"text": safety.BLOCKED_REPLY})
                     break
                 yield sse("token", {"text": ev["text"]})
-            else:  # Do not replace a safety intervention after a blocked response.
-                converted = feedback_text(answer, req.lang)
-                if converted != answer:
-                    yield sse("replace", {"text": converted})
             secs = time.perf_counter() - t0
             gen_secs = time.perf_counter() - (first_token_at or t0)
             yield sse("done", {
@@ -228,7 +222,6 @@ class GradeRequest(BaseModel):
     send_to_teacher: bool = False
     session_id: str = Field(default="station", max_length=64)
     image: str  # data URL
-    lang: str = "en"
 
 
 _DATA_URL = re.compile(r"^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$")
@@ -258,10 +251,10 @@ async def grade(req: GradeRequest):
         STATS.touch(req.session_id)
     generation = room.generation
     messages = [
-        {"role": "system", "content": prompts.grader_system(req.lang)},
+        {"role": "system", "content": prompts.grader_system()},
         {"role": "user", "content": [
             {"type": "image_url", "image_url": {"url": req.image}},
-            {"type": "text", "text": prompts.grader_request(req.lang)},
+            {"type": "text", "text": "Please check my working."},
         ]},
     ]
 
@@ -293,14 +286,7 @@ async def grade(req: GradeRequest):
         if (not isinstance(result, dict) or not isinstance(result.get("steps"), list)
                 or not all(isinstance(step, dict) for step in result["steps"])):
             result = {"readable": False, "steps": [], "hint": "Please try a clearer photo."}
-        maths.verify(result, req.lang)
-        if req.lang in ("zh-TW", "zh-CN"):
-            for field in ("hint", "encouragement"):
-                if field in result:
-                    result[field] = feedback_text(result[field], req.lang)
-            for step in result.get("steps") or []:
-                if isinstance(step, dict) and "comment" in step:
-                    step["comment"] = feedback_text(step["comment"], req.lang)
+        maths.verify(result)
         if req.send_to_teacher and generation != room.generation:
             raise HTTPException(409,"The class was reset. Please submit again.")
         if req.send_to_teacher and result.get("readable"):

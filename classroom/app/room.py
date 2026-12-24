@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from . import config, llm, prompts, safety, maths, assistant, feedback
+from . import config, llm, prompts, safety, maths, assistant
 from .stats import STATS
 
 router = APIRouter()
@@ -85,7 +85,7 @@ class Classroom:
                         job["status"] = "running"
                         t = time.monotonic()
                         job["wait_s"] = round(t-start, 3)
-                        messages = [{"role":"system","content":prompts.tutor_system("secondary","en")},
+                        messages = [{"role":"system","content":prompts.tutor_system("secondary")},
                                     {"role":"user","content":job["question"]+" Use at most two short sentences."}]
                         async with asyncio.timeout(90):
                             text, usage = await llm.chat(config.TUTOR_BASE_URL,config.TUTOR_MODEL,
@@ -155,7 +155,6 @@ class DraftRequest(Selection):
 
 
 class Publication(Selection):
-    lang: str = "en"
     text: str = Field(min_length=1,max_length=1600)
 
 
@@ -262,23 +261,16 @@ async def teaching_note(body: Selection):
 
 @admin.post("/approve")
 async def approve(body: Publication):
-    if body.lang != "auto" and body.lang not in prompts.LANG_NAMES:
-        raise HTTPException(422, "Select a supported voice language.")
     if not body.text.strip() or safety.output_violates(body.text):
         raise HTTPException(422,"Review the text before sharing.")
     selected = select(body)
     for sid in selected:
-        room.published[sid] = {"text": body.text.strip(), "lang": body.lang}
+        room.published[sid] = {"text": body.text.strip()}
     return {"sent":len(selected)}
 
 
 class Inbox(BaseModel):
     session_id: str = Field(min_length=1,max_length=64)
-
-
-class PlaybackRequest(Inbox):
-    target: str | None = None
-    original: str | None = Field(default=None, max_length=1600)
 
 
 class Working(Inbox):
@@ -296,21 +288,8 @@ async def submit(body: Working):
 
 
 @router.post("/api/inbox")
-async def inbox(body: PlaybackRequest):
-    message = room.published.get(body.session_id)
-    if body.target is None:
-        return message or {"text": ""}
-    if body.target not in prompts.LANG_NAMES:
-        raise HTTPException(422, "Select a supported reply language.")
-    if not message or body.original != message["text"]:
-        raise HTTPException(409, "Feedback has changed.")
-    try:
-        reading = await feedback.for_playback(message["text"], body.target)
-    except Exception:
-        raise HTTPException(503, "Translation unavailable. Try again or select another language.") from None
-    if room.published.get(body.session_id) is not message:
-        raise HTTPException(409, "Feedback has changed.")
-    return {"text": reading, "lang": body.target}
+async def inbox(body: Inbox):
+    return room.published.get(body.session_id) or {"text": ""}
 
 
 class Run(BaseModel):
