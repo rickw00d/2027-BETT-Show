@@ -1,0 +1,15 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+dev=@DEVICE@
+profile=@PROFILE@
+# Stop the timer with bett-booth. Never reactivate a deliberately stopped booth.
+systemctl is-active --quiet bett-booth.service || exit 0
+nft list table inet bett_booth >/dev/null 2>&1 || nft -f /etc/bett-booth.nft
+nft list table ip bett_access >/dev/null 2>&1 || nft -f /etc/bett-access.nft
+if [[ $(nmcli -g GENERAL.CON-UUID device show "$dev") != "$profile" ]] ||
+   ! ip -o -4 address show dev "$dev" | grep -q 'inet 10\.42\.0\.1/24 '; then
+    [[ $(nmcli -g 802-11-wireless.mode connection show uuid "$profile") == ap ]]
+    [[ $(nmcli -g ipv4.addresses connection show uuid "$profile") == 10.42.0.1/24 ]]
+    nmcli -w 40 connection up uuid "$profile" ifname "$dev"
+fi

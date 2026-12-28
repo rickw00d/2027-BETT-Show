@@ -1,10 +1,21 @@
 # BETT 2027 · MSI EdgeXpert AI Classroom
 
-Visitors can ask an AI tutor for a hint, photograph handwritten maths and listen to feedback in British English. Teachers review work privately and choose which students receive their approved feedback. The demo runs on a local EdgeXpert with Ollama. Download the models and voices before disconnecting from the internet.
+Visitors can ask an AI tutor for a hint, photograph handwritten maths and listen to feedback in British English. Teachers review work privately and choose which students receive their approved feedback. The standard EdgeXpert installation uses Ollama. The optional GB10 configuration runs the text tutor on llama.cpp with CUDA and keeps Ollama for handwritten maths. Both use the local `qwen2.5vl:7b` model. Download the models and voices before disconnecting from the internet.
 
-[Measure individual waiting times for 30 simultaneous questions](BENCHMARK.md)
+[Install the GB10 fast tutor](INSTALL.md#optional-gb10-fast-tutor-for-50-simultaneous-questions) · [Run a 30- or 50-student benchmark](BENCHMARK.md)
 
 [Presentation brief](BETT_2027_BRIEF.md) · [GB10 measurements](evidence/gb10-classroom.csv)
+
+## How long do 50 students wait?
+
+On MSI EdgeXpert GB10-B, **all 50 simulated students received their first text within 1.73 seconds** with the pre-warmed llama.cpp tutor. The same 50 questions were submitted together on each runtime. The target was a 95th percentile time to first token (TTFT) of at most five seconds.
+
+| Runtime | First text within 5 s | Mean TTFT | 95th percentile TTFT | All replies complete |
+| --- | ---: | ---: | ---: | ---: |
+| Ollama | 8/50 | 17.53 s | 31.81 s | 34.81 s |
+| llama.cpp with 50 pre-warmed slots | 50/50 | 1.71 s | 1.72 s | 10.08 s |
+
+Three further rounds used 150 different maths questions across three school levels. All succeeded, with a slowest first token of 1.82 s. These local HTTP tests include queuing and exclude startup, Wi-Fi and phone rendering. Long conversations and simultaneous photo marking still need testing. [Inspect the timings](docs/benchmarks/gb10-b-20261228/) or [repeat the test](BENCHMARK.md#gb10-b-首字延遲驗收).
 
 ## Choose where to connect
 
@@ -20,7 +31,7 @@ All three modes use the same EdgeXpert worker, model and in-memory classroom. Lo
 
 ![A teacher PC, student phone and tablet connect over HTTPS through Cloudflare Tunnel to the MSI EdgeXpert, which hosts the frontend, backend and local AI model.](docs/images/classroom-architecture.png)
 
-Internet mode is opt-in. Cloudflare processes traffic, including uploaded images. Never point a public route directly at port 8001 or Ollama.
+Internet mode is opt-in. Cloudflare processes traffic, including uploaded images. Never point a public route directly at the classroom (8001), Ollama (11434) or llama.cpp (18181).
 
 ## Set up or run the demo
 
@@ -54,16 +65,28 @@ Each of the three school levels offers 120 sets of four English questions across
 
 [Show Wi-Fi and student-page QR codes on the EdgeXpert display](INSTALL.md#show-two-qr-codes-for-the-edgexpert-hotspot).
 
+On the configured GB10-B, join **BETT-GB10-B** and open [the student page](http://10.42.0.1:8001/m) or type `http://10.42.0.1`. The dedicated Wi-Fi address stays fixed when the wired venue address changes. See [moving between venues](INSTALL.md#moving-the-protected-booth-between-venues).
+
 These links work on the host. For other devices, follow the [local network instructions](classroom/README.md#local-network). For rehearsal, data clearing and voice credits, see the [operator notes](classroom/DEMO.md).
 
 ## Teacher settings
 
-With Internet mode installed, open **Settings** in the teacher workspace. Use `/settings` on your HTTPS hostname or [open Settings on the EdgeXpert](http://127.0.0.1:8010/settings). The local page works during a tunnel outage if the gateway is running. It asks for the current teacher password before each change.
+With Internet mode installed, open **Settings** in the teacher workspace. Use `/settings` on your HTTPS hostname or [open Settings on the EdgeXpert](http://127.0.0.1:8010/settings). The local page works during a tunnel outage if the gateway is running. Changing saved credentials locally requires the current teacher password.
+
+For a remote demonstration, choose **Create student PIN** for a shared six-digit PIN valid for one hour. On the EdgeXpert only, **Create teacher PIN** issues a private six-digit PIN for one sign-in within five minutes. Creating a replacement or selecting **Cancel PIN** stops new sign-ins with the old PIN. Existing sessions stay connected. Use **Saved credentials and online sessions** for permanent changes and the invitation QR.
 
 ### One teacher monitor, many phones
 
-1. In **Settings**, find **Scan to join** below **Generate code**. Choose **Show full screen** to hide the settings and enlarge the QR code.
-2. Each visitor scans it with their phone camera, opens the link in a browser and taps **Join class**. The saved classroom code is filled in automatically. No app or second monitor is needed.
+Open the [combined teacher workspace](http://127.0.0.1:8001/teacher) on the EdgeXpert. The local page combines the joining codes, live counters, individual activity and feedback controls. Select **Class display** to hide private work and stop any spoken draft. Turn the screen away from visitors before choosing **Back to teacher**. The standalone [display](http://127.0.0.1:8001/wall) remains available. Switch between **Teacher**, **Class display**, **Student**, **Camera** and **Settings** within the workspace. The local teacher needs no password. Visitors on the booth Wi-Fi can open [the student entrance](http://10.42.0.1) without a classroom code. Opening **Student** creates a browser session that can affect the connected count.
+
+For a synchronisation demo, join from two phones. Match the anonymous labels on the phones and teacher page. On both phones choose **Check my work → Type your work for teacher review → Submit to teacher**. Select only the first submission, write a hint and choose **Approve and share**. The public counters should show two submissions, one approval and one receipt. The second inbox stays empty.
+
+**Connected** counts recent browser sessions. **Submitted**, **Approved** and **Received** count current submissions at each milestone. Received means that the recipient browser displayed and acknowledged the latest feedback. It does not establish that a person read it. New submissions replace the previous work. Tutor questions are counted separately.
+
+See the [operator card and three- and five-minute demonstrations](docs/BOOTH-GUIDE.md) for the two-code hotspot route, the online invitation, sample work and recovery steps.
+
+1. In **Settings → Saved credentials and online sessions**, find **Scan to join** below **Generate code**. Choose **Show full screen** to hide the settings and enlarge the QR code.
+2. Each visitor scans it with their phone camera, opens the link in a browser and joins automatically with the saved classroom code. No app or second monitor is needed.
 3. Select **Back to Settings** when everyone has joined. For a new group, choose **Generate code** and **Save classroom code**, then confirm. This replaces the invitation and signs out online students, displays and camera stations.
 
 **Keep the invitation private.** Anyone with a photo can reuse the saved code until you change it. For a public display, use the QR code on `/wall` or **Copy link**. Both require visitors to enter the code themselves in Internet mode. See the [phone rehearsal and troubleshooting steps](INSTALL.md#phone-sign-in-with-one-monitor).

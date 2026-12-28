@@ -14,8 +14,8 @@ Windows 筆電已安裝 Python 3.11、requirements.txt 套件、Ollama 和 qwen2
 
 EdgeXpert 請依 [安裝指南](../INSTALL.md#internet-mode) 設定專用 Cloudflare Tunnel。三種模式共用一間教室，請只用匿名展示資料。
 
-1. 教師在 HTTPS 的 `/teacher` 登入，開啟 **Settings**。在 **Generate code** 下方找到 **Scan to join**，按 **Show full screen**。這張 QR Code 含有效加入碼，請只向受邀訪客展示。
-2. 每位學生用自己的手機相機掃描，開啟瀏覽器後確認加入碼已自動填入，按 **Join class**。若使用外網大螢幕的 QR Code 或 **Copy link**，須手動輸入加入碼。
+1. 教師在 HTTPS 的 `/teacher` 登入，開啟 **Settings**。展開 **Saved credentials and online sessions**，在 **Generate code** 下方找到 **Scan to join**，按 **Show full screen**。這張 QR Code 含有效加入碼，請只向受邀訪客展示。
+2. 每位學生用自己的手機相機掃描，開啟連結即可自動加入。若使用外網大螢幕的 QR Code 或 **Copy link**，須手動輸入加入碼或一小時內有效的六位數學生 PIN。
 3. 學生加入後按 **Back to Settings**，切回教師分頁。確認畫面隱私及收件人後才按 **Approve and share**。
 4. 換組時按 **Generate code**，再按 **Save classroom code** 並確認。新碼儲存成功後，舊邀請才會失效。只登出學生會保留原加入碼。
 5. 展示結束後前往 `/logout` 登出並關閉所有分頁。網路中斷時改用本機或內網網址。
@@ -29,7 +29,7 @@ EdgeXpert 請依 [安裝指南](../INSTALL.md#internet-mode) 設定專用 Cloudf
 ### P0 展示順序
 
 1. 從專案根目錄執行 `./launch-bett.sh`，或在開機服務啟動後開啟 http://127.0.0.1:8001/teacher。啟動器檢查 Ollama 和模型，若 8001 已有教室服務便沿用。需要時開啟 Camera 或 Class display。
-2. 以 Student view 輸入匿名方程式並送審。在教師頁勾選經 SymPy 驗算的作業，選 Review selected work 查看出錯步驟。Ask OpenClaw 以三個匿名數量產生私密活動與練習題，不會自動帶入 Your feedback。請先核對內容，確定收件人再按 Approve and share。若助理無法使用，仍可手動編寫。
+2. 以 **Student** 分頁 輸入匿名方程式並送審。在教師頁勾選經 SymPy 驗算的作業，選 Review selected work 查看出錯步驟。Ask OpenClaw 以三個匿名數量產生私密活動與練習題，不會自動帶入 Your feedback。請先核對內容，確定收件人再按 Approve and share。若助理無法使用，仍可手動編寫。
 3. 展開 Classroom simulation，使用 30 位模擬學生、4 個並行請求，按 Run once。兩台真人加入時可改 28。若同時展示拍照，建議先改為 1 個並行請求。按座位查看模擬答案。Stop 會取消未完成請求。
 4. Class display 顯示真人及模擬的分開統計。模擬圖線採兩次更新間完成的輸出 token 增量，會隨請求完成呈現波動。平均等待只計已開始的任務。Request p95 排除前端排隊。Model on GPU 是 Ollama 記憶體用量。GPU utilisation 為 nvidia-smi 讀值，N/A 代表未取得。
 5. 每輪結束後確認可清除資料再使用 Clear class work。若重開機後 YOLO26 自動啟動，依前節暫停該服務。捷徑不會自行停止其他展示。

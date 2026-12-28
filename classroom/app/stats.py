@@ -13,6 +13,7 @@ class Stats:
     def __init__(self) -> None:
         self.started = time.time()
         self.sessions: dict[str, float] = {}          # session_id -> 最後活動時間
+        self.tutor_questions: dict[str, int] = {}
         self.active_tutor = 0
         self.active_grader = 0
         self.queued = 0
@@ -41,6 +42,7 @@ class Stats:
         cutoff = now - config.SESSION_TTL_SECONDS
         for sid in [s for s, t in self.sessions.items() if t < cutoff]:
             del self.sessions[sid]
+            self.tutor_questions.pop(sid, None)
         while self._token_events and self._token_events[0][0] < now - 5:
             self._token_events.popleft()
 

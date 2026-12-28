@@ -209,3 +209,42 @@ class Internet(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(current.content, invitation_qr(URL, new.encode()))
             self.assertNotEqual(first.content, current.content)
             self.assertEqual((await teacher.get("/qr.svg")).content, public)
+
+    async def test_exhibition_pins(self):
+        from unittest.mock import patch
+        host = "http://127.0.0.1:8010"
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=self.app),
+                                     base_url=host, headers={"Origin":host}) as local, self.client() as c:
+            self.assertIn("127.0.0.1:8001", (await local.get("/settings")).headers["content-security-policy"])
+            self.assertEqual((await c.get("/teacher")).headers["x-frame-options"], "DENY")
+            async def issue(role):
+                r = await local.post("/settings",json={"action":"pin","role":role})
+                self.assertEqual(r.status_code,200)
+                self.assertRegex(r.json()["pin"],r"^[0-9]{6}$")
+                return r.json()["pin"]
+            async def enter(role, pin):
+                return (await c.post("/join", json={"role":role, "code":pin})).status_code
+
+            teacher = await issue("teacher")
+            student = await issue("student")
+            self.assertEqual(await enter("teacher",student),403)
+            self.assertEqual(await enter("student",student),204)
+            self.assertEqual((await c.post("/settings",json={"action":"pin","role":"teacher"})).status_code,403)
+            self.assertEqual((await c.get("/m")).headers["x-frame-options"], "DENY")
+            self.assertEqual(await enter("teacher",teacher),204)
+            self.assertEqual(await enter("teacher",teacher),403)
+            self.assertEqual((await c.get("/wall")).headers["x-frame-options"], "SAMEORIGIN")
+            self.assertEqual((await c.get("/teacher")).headers["x-frame-options"], "DENY")
+            self.assertEqual((await c.post("/settings",json={"action":"pin","role":"teacher"})).status_code,403)
+            self.assertEqual(await enter("student",student),204)
+            self.assertEqual((await local.post("/settings",json={"action":"cancel-pin","role":"student"})).status_code,200)
+            self.assertEqual(await enter("student",student),403)
+            expired = await issue("teacher")
+            import time
+            with patch("deploy.internet.time.monotonic", return_value=time.monotonic()+301):
+                self.assertEqual(await enter("teacher",expired),403)
+            pin = await issue("teacher")
+            for _ in range(5):
+                self.assertEqual(await enter("teacher","000000" if pin!="000000" else "000001"),403)
+            self.assertEqual(await enter("teacher",pin),403)
+            self.assertEqual(credentials(self.folder),(self.teacher,self.student))

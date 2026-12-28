@@ -1,0 +1,2 @@
+device,model,pupils,max_tokens,round,parallel,completed,failed,peak_active,send_span_s,batch_s,tokens_per_s,mean_queue_s,p50_queue_s,p95_queue_s,max_queue_s,mean_ttft_s,p50_ttft_s,p95_ttft_s,max_ttft_s,mean_complete_s,p50_complete_s,p95_complete_s,max_complete_s
+GB10-B-llama,qwen2.5vl:7b,50,600,1,50,50,0,50,0.014511,10.07748,141.10671,1e-06,0.0,1e-06,3e-06,1.712096,1.712358,1.719764,1.724665,5.545911,4.8477,9.857484,10.068998

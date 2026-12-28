@@ -1,0 +1,10 @@
+[Unit]
+Description=Check BETT access every 20 seconds
+After=bett-booth.service
+PartOf=bett-booth.service
+[Timer]
+OnActiveSec=2s
+OnUnitInactiveSec=20s
+AccuracySec=2s
+[Install]
+WantedBy=bett-booth.service

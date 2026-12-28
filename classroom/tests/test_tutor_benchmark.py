@@ -44,8 +44,8 @@ class TimingTest(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(setattr, bench.main, "tutor_slots", bench.main.tutor_slots)
         self.addCleanup(setattr, bench.room, "slots", bench.room.slots)
         original = bench.pupil
-        async def short_timeout(client, gate, number, prompt, timeout):
-            return await original(client, gate, number, prompt, .05)
+        async def short_timeout(client, gate, number, prompt, timeout, level):
+            return await original(client, gate, number, prompt, .05, level)
 
         async with httpx.AsyncClient(base_url="http://test", transport=httpx.MockTransport(respond)) as c:
             with patch.object(bench, "pupil", short_timeout):

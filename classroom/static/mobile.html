@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f3f8fd">
+<meta name="theme-color" content="#001744">
 <title>Student workspace | MSI EdgeXpert</title>
 <link rel="stylesheet" href="/static/common.css">
 <link rel="stylesheet" href="/static/student.css">
 <link rel="stylesheet" href="/static/workspace.css">
 <link rel="stylesheet" href="/static/voice.css">
 <script src="/static/voice.js"></script>
+<link rel="stylesheet" href="/static/bett.css">
 </head>
 <body>
 <header><div class="wrap">
@@ -31,6 +32,7 @@
       </select></label>
     </div>
   </div>
+  <div id="mySession"><strong id="studentId"></strong><span id="myStage" role="status">Connecting…</span></div>
   <aside id="inbox" hidden role="status"></aside>
   <section id="tutor" class="panel active" role="tabpanel" aria-labelledby="askTab">
     <div id="welcome">
@@ -172,14 +174,13 @@ async function ask(example) {
         if (passage.trim()) Voice.add(bot, () => passage);
         chat.scrollTop = chat.scrollHeight;
       }
-      else if (ev === "error") { answer = data.message; render(); }
     });
   } catch (e) {
     const localWifi = location.protocol === "http:" && /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(location.hostname);
-    answer = localWifi && e instanceof TypeError
+    answer = localWifi && (e instanceof TypeError || e.name === "AbortError")
       ? "I couldn’t reach the tutor. Stay on the classroom Wi-Fi, switch off mobile data and resend your question. Keep mobile data off until you finish the demo."
       : "Sorry, I couldn't reach the tutor. " + e.message;
-    render();
+    bot.textContent = answer;
     // Keep connection errors out of the next model request.
     history.pop();
     answer = "";

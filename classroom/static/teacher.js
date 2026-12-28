@@ -1,6 +1,54 @@
 const $=id=>document.getElementById(id);
-if (["127.0.0.1","localhost","[::1]"].includes(location.hostname))
-  $("settingsLink").href="http://127.0.0.1:8010/settings";
+function setupSheets(){
+  const local=["127.0.0.1","localhost","[::1]"].includes(location.hostname);
+  const sources={
+    student:"/m", camera:"/station",
+    settings:local?"http://127.0.0.1:8010/settings":"/settings"
+  };
+  const links=[...document.querySelectorAll("[data-sheet]")];
+  const wall=$("classWall");
+  let active="",teacherY=0;
+  const compact=()=>wall.contentDocument?.documentElement.classList.toggle("compact",active!=="display");
+  function show(name){
+    if(!links.some(link=>link.dataset.sheet===name))name="teacher";
+    if(active===name)return;
+    if(active==="teacher")teacherY=window.scrollY;
+    Voice.stop();
+    $("reading").close();
+    active=name;
+    const display=name==="display";
+    document.documentElement.classList.toggle("presenting",display);
+    $("teacherSheet").hidden=!(display||name==="teacher");
+    $("displayBar").hidden=!display;
+    for(const link of links){
+      if(link.dataset.sheet===name)link.setAttribute("aria-current","page");
+      else link.removeAttribute("aria-current");
+    }
+    for(const [id,url] of Object.entries(sources)){
+      const frame=$(id+"Sheet");
+      const wasVisible=!frame.hidden;
+      frame.hidden=id!==name;
+      if(!frame.hidden&&!frame.hasAttribute("src"))frame.src=url;
+      else if(frame.hasAttribute("src")&&wasVisible===frame.hidden)
+        frame.contentWindow.postMessage({sheetVisible:!frame.hidden},new URL(url,location.href).origin);
+    }
+    compact();
+    window.scrollTo(0,name==="teacher"?teacherY:0);
+    if(display)$("backToTeacher").focus({preventScroll:true});
+  }
+  function switchTo(name){
+    history.replaceState(null,"",location.pathname+location.search+(name==="teacher"?"":"#"+name));
+    show(name);
+  }
+  links.forEach(link=>link.onclick=e=>{e.preventDefault();switchTo(link.dataset.sheet)});
+  $("backToTeacher").onclick=()=>{switchTo("teacher");$("displayLink").focus({preventScroll:true})};
+  window.addEventListener("hashchange",()=>show(location.hash.slice(1)));
+  $("overview").hidden=false;
+  wall.onload=compact;
+  show(location.hash.slice(1));
+  wall.src="/wall#overview";
+}
+setupSheets();
 let state, key="",busy=false,selectedJob=-1;
 let sentKey="";
 const feedbackKey=()=>JSON.stringify([ids(),$("draft").value.trim()]);
@@ -43,8 +91,26 @@ function buttons(){
  $("run").disabled=!!state?.simulation.active;
  $("stop").disabled=!state?.simulation.active;
 }
+let lastRoster="";
+function renderRoster(browsers){
+ const next=JSON.stringify(browsers);
+ if(next===lastRoster)return;
+ lastRoster=next;
+ $("roster").hidden=!browsers.length;
+ $("roster").replaceChildren(...browsers.map(({student,stage,questions})=>{
+   const item=document.createElement("div");
+   item.setAttribute("role","listitem");
+   item.dataset.stage=stage;
+   const name=document.createElement("strong");
+   name.textContent=student;
+   item.append(name,stage);
+   if(questions)item.append(" · "+questions+(questions===1?" question":" questions"));
+   return item;
+ }));
+}
 function render(){
  const s=state, m=s.simulation;
+ renderRoster(s.browsers||[]);
  $("workers").max=s.max_workers;
  if(+$("workers").value>s.max_workers)$("workers").value=s.max_workers;
  $("timings").textContent=m.total ? [m.workers+" workers", m.elapsed_s+" s elapsed", "Mean wait "+(m.mean_wait_s ?? "–")+" s", "Request p95 "+(m.p95_s ?? "–")+" s", m.mean_tps+" tokens/s on average"].join(" · ") : "";
@@ -67,7 +133,7 @@ function render(){
      label.append(check," "+e.student);
      if(e.shared){
        const badge=document.createElement("span");
-       badge.className="shared-mark";badge.textContent="Shared";label.append(badge);
+       badge.className="shared-mark";badge.textContent=e.received?"Received":"Approved";label.append(badge);
      }
      if(e.corrected)label.append(" · Transcription corrected");
      if(e.repeats?.length){

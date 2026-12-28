@@ -2,6 +2,8 @@
 
 Use a normal desktop account on Ubuntu with permission to run individual commands through `sudo`. Start online. Choose **local** for a single computer or **intranet** for student devices and a separate display. Run commands from the repository root unless indicated.
 
+For the 50-student exhibition setup, install the managed classroom in section 3, then [enable the llama.cpp fast tutor](#optional-gb10-fast-tutor-for-50-simultaneous-questions) before the checks in section 4. The basic installer leaves Ollama in charge of both text and images.
+
 ## 1. Check the machine
 
 The reference machine runs Ubuntu 24.04 on NVIDIA GB10 (ARM64). Use the vendor's GPU driver. Run `nvidia-smi -L` and confirm the GPU is listed. Check `free -h` and `df -h .`. Budget at least 15 GB of free space for the base setup including downloads and caches, plus space for Ollama itself if missing. This is a planning allowance. A minimum RAM requirement for other machines has not been measured. Omit the optional larger language model on first installation.
@@ -59,7 +61,30 @@ BOOTH_WIFI_PASSWORD=
 BOOTH_WIFI_URL=http://10.42.0.1:8001
 ```
 
-Restart the classroom service after the current session and open [the display on the EdgeXpert](http://127.0.0.1:8001/wall). Scan **1. Join EdgeXpert Wi-Fi**, confirm joining on the phone, then scan **2. Open the student page**. If the phone reports limited internet access, stay connected to the Wi-Fi for the local classroom. The first QR code contains the hotspot password, so show this display only to visitors invited to use that network. The LAN and Internet display pages keep their usual student link.
+Restart the classroom service after the current session. Refresh existing phone tabs to enable delivery acknowledgements. Open the [combined teacher workspace](http://127.0.0.1:8001/teacher) on the EdgeXpert. Choose **Class display** to hide private work while visitors scan. Use **Back to teacher** once the monitor is private again. A [standalone display](http://127.0.0.1:8001/wall) is also available. Scan **1. Join EdgeXpert Wi-Fi**, confirm joining on the phone, then scan **2. Open the student page**. If the phone reports limited internet access, stay connected to the Wi-Fi for the local classroom. The first QR code contains the hotspot password, so show this display only to visitors invited to use that network. The LAN and Internet display pages keep their usual student link.
+
+### Moving the protected booth between venues
+
+On the configured GB10-B, join **BETT-GB10-B** and open **http://10.42.0.1** in a browser. The short link redirects to **http://10.42.0.1:8001/m**. The second QR code uses the full address directly. Keep the explicit `http://` scheme. Joining Wi-Fi alone does not open a captive portal.
+
+The access point has a fixed gateway of `10.42.0.1/24`. A phone should get a different `10.42.0.x` address by DHCP. Leave IP configuration on automatic. Do not enter a new venue Ethernet address in the hotspot QR settings. If the browser insists on HTTPS, use the full HTTP QR link. If the phone switches networks, choose to stay on the booth Wi-Fi and temporarily disable mobile data or a conflicting VPN, then restore the previous settings after testing.
+
+The wired gateway waits for its approved subnet and rebinds when DHCP changes the address within it. It does not automatically expose the classroom on a new venue subnet. If the venue also uses `10.42.0.0/24`, disconnect the conflicting uplink for an offline demo or reconfigure the networks before showing the class. Never assign `10.42.0.1` to the phone.
+
+#### Verify or restore the GB10-B shortcut
+
+The shortcut is an add-on for an existing dedicated WPA access point with NetworkManager shared IPv4, `bett-booth.service`, the `inet bett_booth` firewall in `/etc/bett-booth.nft` and a separate `bett-hotspot.service` user gateway. Run the checks as the classroom account. A waiting wired service can be active without a listener.
+
+```bash
+ip -br -4 addr
+systemctl is-active bett-booth.service bett-access.timer
+systemctl --user is-active bett-classroom bett-hotspot
+curl --noproxy '*' -fsSL -o /dev/null -w '%{url_effective} %{http_code}\n' http://10.42.0.1/
+```
+
+Expect the full student URL and 200. Test from a real phone as well. If the full URL works but the shortcut is missing after reinstalling system files, restore it with `bash classroom/deploy/hotspot/install.sh wlP9s9`, substituting the active booth Wi-Fi interface. The installer checks the active AP profile, adds a dedicated nftables table and installs a system timer. It does not create a new hotspot or change the wired allowed subnet.
+
+While the booth service is active, the timer checks the saved Wi-Fi profile, address and firewall tables roughly every 20 seconds. Stop the booth service before deliberately switching Wi-Fi profiles. The check cannot override a hardware radio block, fix a broken adapter or force a phone to select the local route.
 
 ## 4. Verify before the event
 
@@ -80,7 +105,8 @@ curl -fsS http://127.0.0.1:8001/api/info
 | Symptom | What to check |
 | --- | --- |
 | Python or pip error | Run `classroom/.venv/bin/python -V` and `classroom/.venv/bin/python -m pip check`. If the environment is incompatible, stop the classroom after the session, rename the old environment as a backup and rerun setup. |
-| No AI reply | Check `ollama list`, `systemctl status ollama` and `journalctl -u ollama -b -n 50`. Run `ollama pull qwen2.5vl:7b` if missing. Check `ollama ps` during inference. |
+| Fast tutor unavailable | Check [fast tutor readiness and recovery](#fast-tutor-checks) and the classroom journal. |
+| No AI reply with standard Ollama | Check `ollama list`, `systemctl status ollama` and `journalctl -u ollama -b -n 50`. Run `ollama pull qwen2.5vl:7b` if missing. Check `ollama ps` during inference. |
 | Port in use | Run `ss -ltnp 'sport = :8001'`. Expect one loopback listener plus one LAN listener in managed intranet mode. Identify any other owner before stopping it. Do not run two classroom workers. |
 | Only localhost works | Check the interface and subnet, firewall and client isolation. Inspect the journal for the student URL. After a DHCP change, run `systemctl --user restart bett-intranet`. This leaves the classroom running. |
 | Startup fails | For manual starts inspect `classroom/.bett/server.log`. For managed starts use the journal above. Check that the checkout is available at boot and the systemd user session supports lingering. |
@@ -134,7 +160,9 @@ The gateway keeps sessions in memory for up to one hour for teachers or four hou
 
 ### Teacher settings
 
-After installing Internet mode, open **Settings** in the teacher navigation bar. It opens a separate tab so you can keep your draft open. For remote access, sign in as a teacher at `https://classroom.example.org/settings` using your own hostname. On the host, [local settings](http://127.0.0.1:8010/settings) require the internet gateway to be running and the current teacher password for each change. Students cannot use these controls.
+After installing Internet mode, open **Settings** in the teacher navigation bar. The workspace keeps your draft while you switch between **Teacher**, **Class display**, **Student**, **Camera** and **Settings**. Leaving Camera releases the webcam. Open [Teacher](http://127.0.0.1:8001/teacher) locally without signing in. For remote access, sign in as a teacher at `https://classroom.example.org/settings` using your own hostname. On the host, [local settings](http://127.0.0.1:8010/settings) require the internet gateway to be running and the current teacher password to change saved credentials. Students cannot use these controls.
+
+For a remote demonstration, choose **Create student PIN** for a shared six-digit PIN valid for one hour. On the EdgeXpert only, **Create teacher PIN** issues a private six-digit PIN for one sign-in within five minutes. Creating a replacement or selecting **Cancel PIN** stops new sign-ins with the old PIN. Existing sessions stay connected. Use **Saved credentials and online sessions** for permanent changes and the invitation QR.
 
 - **Scan to join** uses the current saved code. Follow the [single-monitor instructions](#phone-sign-in-with-one-monitor) to invite students.
 - **Generate code** creates a candidate. Use **Show** to check a manually entered code. Use **Copy code** if you need a manual backup. Choose **Save classroom code** and confirm. Only share the new code after you see the success message. Manual codes must contain 12–120 characters. Saving signs out all online student sessions, including displays and camera stations.
@@ -143,21 +171,21 @@ After installing Internet mode, open **Settings** in the teacher navigation bar.
 
 Keep the teacher password and classroom code distinct. Avoid leading or trailing spaces. **Copy link** and the **class display** QR contain only the student URL. The new code field in Settings starts blank. To retrieve the existing code privately, follow [Sign in and test](#sign-in-and-test).
 
-Changes take effect immediately and survive gateway restarts. No classroom restart is needed. Local and LAN users stay connected. Signing out does not clear class work, but a new sign-in starts a different inbox.
+Saved credentials survive gateway restarts. Temporary PINs and online sessions expire on restart. No classroom restart is needed. Local and LAN users stay connected. Signing out does not clear class work, but a new sign-in starts a different inbox.
 
 ### Phone sign-in with one monitor
 
-The invitation QR is part of Internet mode. It works with the existing tunnel and needs no extra public route. For an existing installation upgrading to this release, pull the update from a clean checkout with `git pull --ff-only origin main`, then run `systemctl --user restart bett-internet` between sessions. This reloads the gateway and signs out online users. Refresh the teacher tab. A fresh installation already includes this feature.
+The invitation QR is part of Internet mode. It works with the existing tunnel and needs no extra public route. For an existing installation upgrading to this release, pull the update from a clean checkout with `git pull --ff-only origin main`, then run `systemctl --user restart bett-internet` between sessions. This reloads the gateway and signs out online users. For installed LAN and hotspot gateways, also restart the corresponding user units (`bett-intranet` and `bett-hotspot`) so they serve the shared stylesheet. Refresh the teacher tab. A fresh installation already includes this feature.
 
-1. **Prepare privately.** Verify the public student page opens from a phone on mobile data. Open **Settings** on the teacher computer. The QR code below **Generate code** works even when the new code field is blank. Generating or typing a draft leaves the current invitation active until you save.
-2. **Invite the group.** Select **Show full screen**. Each student scans the same QR code with their phone camera and opens the link in their browser. On a signed-out phone, check that **Classroom code** is already filled in and masked. Tap **Join class** to enter. A phone that is already signed in may go straight to the workspace.
+1. **Prepare privately.** Verify the public student page opens from a phone on mobile data. Open **Settings → Saved credentials and online sessions** on the teacher computer. The QR code below **Generate code** works even when the new code field is blank. Generating or typing a draft leaves the current invitation active until you save.
+2. **Invite the group.** Select **Show full screen**. Each student scans the same QR code with their phone camera and opens the link in their browser. On a signed-out phone, check that the invitation opens the student workspace automatically. A phone that is already signed in may go straight to the workspace.
 3. **Check the session.** Have two students join on separate phones and send one test question each. Select **Back to Settings** on the teacher monitor and return to the teacher tab. Keep private work out of view while visitors can see the monitor.
 4. **Change groups.** Save a different code to invalidate the previous invitation. Verify a new scan works and the previous code is rejected. **Sign out all online students** alone leaves the same invitation valid.
 
 | What you see | What to do |
 | --- | --- |
 | A blank code field on the phone | Scan the QR in **Settings**. The public display QR and **Copy link** carry only the URL. If the scanner drops the part after `#`, open the original scan in the phone browser or enter the saved code manually. |
-| The phone rejects the prefilled code | Refresh Settings and rescan after the teacher has saved the new code. A screenshot of the previous invitation can contain an expired code. |
+| The phone rejects the invitation | Refresh Settings and rescan after the teacher has saved the new code. A screenshot of the previous invitation can contain an expired code. |
 | The invitation is missing or the phone cannot connect | Sign in again as a teacher and check the gateway and tunnel below. Local Settings can work while the public hostname is unreachable. |
 
 The invitation includes the classroom code in the URL fragment. The login page clears the fragment from the address bar after reading it. A camera app may retain the scanned link. Keep invitation screenshots and full scan URLs out of public documents, chat and Git.
@@ -204,3 +232,59 @@ journalctl --user -u bett-tunnel --since '2 minutes ago' --no-pager
 - To resume with unchanged credentials, run `systemctl --user enable --now bett-internet bett-tunnel`. To update the connector, run `UPDATE_CLOUDFLARED=1 ./classroom/deploy/install-internet.sh classroom.example.org` during a maintenance window.
 - For routine changes use [Teacher settings](#teacher-settings). If you have lost access and need to regenerate a credential, disable both online services, move the corresponding `teacher` or `student` file to a protected backup outside the checkout and rerun the installer. For a compromised connector token rotate it in Cloudflare first, remove the old token file from use and rerun the installer. Do not publish the contents of the credentials directory.
 - Reboot only after finishing the session. Test all enabled modes before desktop login. If the WAN fails, switch to the local or LAN URLs. In-memory work clears when the classroom worker restarts.
+
+## Optional GB10 fast tutor for 50 simultaneous questions
+
+### Requirements and activation
+
+This option changes the managed `bett-classroom.service` through a systemd user override. A manual launch uses the original settings in `classroom/.env`. Complete section 3 first and run the commands as the same demo user. Confirm that the classroom is idle and save anything needed before restarting.
+
+Tested on GB10-B with Ollama 0.40.18, its bundled llama-server and CUDA 13 libraries under `/usr/local/lib/ollama`, and the system Ollama copy of `qwen2.5vl:7b`. Keep the standard local installation for image marking. The separate text server uses about 27 GiB of GPU-addressable memory, 50 slots of 8,192 tokens each and an authenticated loopback endpoint on port 18181. A long conversation may exceed the slot limit. Run between sessions because restarting the classroom clears in-memory work.
+
+```bash
+systemctl --user is-enabled bett-classroom
+test -x /usr/local/lib/ollama/llama-server && echo "Server found"
+test -r /usr/local/lib/ollama/cuda_v13/libggml-cuda.so && echo "CUDA library found"
+ollama show qwen2.5vl:7b
+```
+
+Proceed when the service is enabled, both checks print confirmation and the model is available. The installer reads the system model manifest under `/usr/share/ollama/.ollama/models`. Keep port 18181 on loopback only.
+
+```bash
+bash classroom/deploy/install-fast-tutor.sh --activate
+systemctl --user is-active bett-fast-tutor bett-classroom
+journalctl --user -u bett-fast-tutor -n 8
+```
+
+### Fast tutor checks
+
+Wait for **50 tutor slots ready**. The user service primes the shared teaching instructions before the classroom starts. The key stays under the user's private configuration directory. Do not copy it into the repository. Check GPU use with `nvidia-smi`. Recheck the bundled executable and model paths after Ollama upgrades. The model must stay installed.
+
+Confirm that `systemctl --user is-enabled bett-fast-tutor` reports `enabled` and `curl -fsS http://127.0.0.1:8001/api/info` shows `max_tutor` of 50. Ask a new question in [Student](http://127.0.0.1:8001/m) and check that the answer streams. Test photo marking separately. A green health check alone does not verify either task.
+
+If the tutor fails to start, inspect `journalctl --user -b -u bett-fast-tutor -u bett-classroom -n 60`. Check the model manifest, CUDA library, free memory and port 18181. Check that the demo user can read the private key without printing it. After correcting the fault, run `systemctl --user restart bett-fast-tutor` and wait for the readiness message. Confirm the before-login test in section 4 on each new host.
+
+### Benchmark acceptance
+
+On GB10-B on 28 December 2026, the same model and 600-token output limit were used with 50 simultaneous requests. The target is 50 successful replies per round and a 95th percentile time to first non-blank text of at most five seconds. The 48th fastest request determines this percentile. [Run both workloads](BENCHMARK.md#gb10-b-首字延遲驗收) and compare the [recorded CSV files](docs/benchmarks/gb10-b-20261228/).
+
+| Workload | Successful | First text P95 | Slowest first text | Whole batch |
+| --- | ---: | ---: | ---: | ---: |
+| Ollama, fixed questions | 50/50 | 31.815 s | 33.256 s | 34.813 s |
+| llama.cpp, fixed questions | 50/50 | 1.720 s | 1.725 s | 10.077 s |
+| llama.cpp, mixed levels, round 1 | 50/50 | 1.820 s | 1.822 s | 7.260 s |
+| llama.cpp, mixed levels, round 2 | 50/50 | 1.495 s | 1.496 s | 5.273 s |
+| llama.cpp, mixed levels, round 3 | 50/50 | 1.253 s | 1.254 s | 5.847 s |
+
+These are local HTTP measurements after warm-up. An earlier run without priming all slots recorded a P95 of 13.40 s. Check readiness before admitting visitors. Measure phone and network delays separately. The teacher page's **Run once** uses background workers and does not measure simultaneous HTTP arrival.
+
+### Return to Ollama
+
+To return to the original Ollama configuration between sessions, move only the fast tutor override aside, reload and restart the classroom, then stop the additional runtime.
+
+```bash
+mv ~/.config/systemd/user/bett-classroom.service.d/fast-tutor.conf ~/.config/systemd/user/bett-classroom.service.d/fast-tutor.conf.disabled
+systemctl --user daemon-reload
+systemctl --user restart bett-classroom
+systemctl --user disable --now bett-fast-tutor
+```

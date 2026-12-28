@@ -101,7 +101,7 @@ async def hello(body: Hello):
 
 @app.get("/api/stats")
 async def stats():
-    return {**STATS.snapshot(), "simulation": room.metrics()}
+    return {**STATS.snapshot(), "simulation": room.metrics(), "feedback": room.progress()}
 
 
 @app.get("/api/info")
@@ -142,6 +142,8 @@ async def tutor(req: TutorRequest):
 
     STATS.touch(req.session_id)
     STATS.questions += 1
+    if req.session_id:
+        STATS.tutor_questions[req.session_id] = STATS.tutor_questions.get(req.session_id, 0) + 1
 
     model = config.TUTOR_MODEL
     options = {}

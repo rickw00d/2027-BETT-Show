@@ -71,6 +71,10 @@ class Limits:
     def __init__(self):
         self.counters = OrderedDict()
 
+    def exhausted(self, key, maximum):
+        window, count = self.counters.get(key, (None, 0))
+        return window == int(time.monotonic() // 60) and count >= maximum
+
     def allow(self, key, maximum):
         window = int(time.monotonic() // 60)
         old, count = self.counters.pop(key, (window, 0))
@@ -104,19 +108,55 @@ def invitation_qr(origin, student):
 
 def gateway(host, teacher, student, transport=None, *, folder=None):
     origin = "https://" + hostname(host)
-    login = Path(__file__).with_name("join.html").read_text()
+    theme = (Path(__file__).resolve().parents[1] / "static" / "bett.css").read_text()
+    login = Path(__file__).with_name("join.html").read_text().replace("/*BETT_THEME*/", theme)
     qr = io.BytesIO()
     qrcode.make(origin + "/m", image_factory=qrcode.image.svg.SvgPathImage, border=1).save(qr)
     invitation = invitation_qr(origin, student)
     sessions = OrderedDict()
     limits = Limits()
     salt = secrets.token_bytes(32)
+    # Temporary access is opt-in, held in memory and separate from saved secrets.
+    pins = {}
+
+    def redeem(role, supplied):
+        if not re.fullmatch(rb"[0-9]{6}", supplied) or role not in pins:
+            return False
+        value, expiry, attempts = pins[role]
+        if time.monotonic() >= expiry:
+            del pins[role]
+            return False
+        if not hmac.compare_digest(supplied, value):
+            if attempts <= 1:
+                del pins[role]
+            else:
+                pins[role] = (value, expiry, attempts - 1)
+            return False
+        if role == "teacher":
+            del pins[role]
+        return True
 
     def settings(data, key, local):
         nonlocal teacher, student, invitation
         if not local and sessions.get(key, ("", 0))[0] != "teacher":
             return Response(status_code=403)
         action = data.get("action")
+        if action in ("pin", "cancel-pin"):
+            role = data.get("role")
+            if role not in ("teacher", "student") or (role == "teacher" and not local):
+                return Response(status_code=403)
+            if action == "cancel-pin":
+                pins.pop(role, None)
+                return JSONResponse({"ok": True})
+            if not limits.allow(("issue", role), 10):
+                return Response(status_code=429)
+            ttl, tries = (300, 5) if role == "teacher" else (3600, 20)
+            while True:
+                pin = f"{secrets.randbelow(1000000):06d}"
+                if all(pin.encode() != other[0] for other in pins.values()):
+                    break
+            pins[role] = (pin.encode(), time.monotonic() + ttl, tries)
+            return JSONResponse({"ok": True, "pin": pin, "seconds": ttl})
         if action not in ("teacher", "student", "signout"):
             return Response(status_code=400)
         if local or action == "teacher":
@@ -149,6 +189,7 @@ def gateway(host, teacher, student, transport=None, *, folder=None):
             else:
                 student, invitation = encoded, next_invitation
         affected = "teacher" if action == "teacher" else "student"
+        pins.pop(affected, None)
         for token, (role, _) in list(sessions.items()):
             if role == affected and (local or token != key):
                 del sessions[token]
@@ -198,12 +239,13 @@ def gateway(host, teacher, student, transport=None, *, folder=None):
                     return Response(invitation, media_type="image/svg+xml",
                                     headers={"Cross-Origin-Resource-Policy": "same-origin"})
                 page = Path(__file__).with_name("settings.html").read_text()
-                return HTMLResponse(page.replace("{{url}}", origin + "/m")
+                return HTMLResponse(page.replace("/*BETT_THEME*/", theme).replace("{{url}}", origin + "/m")
                                     .replace("{{local}}", "yes" if local else "no"))
             if not post or path != "/settings":
                 return Response(status_code=405)
         elif post and path == "/join":
-            if not limits.allow(("join", peer), 15):
+            # Count failed sign-ins separately so a group sharing one IP can join.
+            if limits.exhausted(("join", peer), 15) or not limits.allow(("join-rate", peer), 120):
                 return Response(status_code=429)
         elif not role or (path == "/teacher" and role != "teacher"):
             if req.method == "GET" and path in PAGES:
@@ -243,10 +285,11 @@ def gateway(host, teacher, student, transport=None, *, folder=None):
             if path == "/join":
                 target = data.get("role")
                 if target not in ("teacher", "student"):
-                    return Response(status_code=403)
+                    return Response(status_code=403 if limits.allow(("join", peer), 15) else 429)
                 supplied = str(data.get("code", "")).encode("utf-8", "replace")
-                if not hmac.compare_digest(supplied, teacher if target == "teacher" else student):
-                    return Response(status_code=403)
+                if not (hmac.compare_digest(supplied, teacher if target == "teacher" else student)
+                        or redeem(target, supplied)):
+                    return Response(status_code=403 if limits.allow(("join", peer), 15) else 429)
                 sessions.pop(key, None)
                 token = secrets.token_urlsafe(32)
                 age = 3600 if target == "teacher" else 14400
@@ -304,6 +347,8 @@ def gateway(host, teacher, student, transport=None, *, folder=None):
                 if path == "/wall":
                     page = page.replace('1. Join Wi-Fi <b id="ssid">…</b>', '1. Get the classroom code<b id="ssid"></b>')
                 signout = '<a href="/logout" style="padding:8px;color:#1557a3;background:white;border-radius:6px">Sign out</a>'
+                if req.headers.get("sec-fetch-dest") == "iframe":
+                    signout = ""
                 if path == "/wall":
                     page = page.replace("</footer>", signout + "</footer>")
                 elif path == "/teacher":
@@ -324,9 +369,21 @@ if(result.status===401)location.reload();return result;};</script>"""
 
     async def serve(req):
         result = await handle(req)
+        # Only teacher-owned sheets may be framed. Never allow external parents.
+        path = req.scope["path"]
+        local_settings = (path == "/settings" and req.headers.get("host") == "127.0.0.1:8010"
+                          and req.client and req.client.host == "127.0.0.1" and result.status_code == 200)
+        role, expiry = sessions.get(req.cookies.get(COOKIE, ""), ("", 0))
+        sheet = (path in ("/m", "/station", "/wall", "/settings")
+                 and role == "teacher" and expiry > time.monotonic())
+        ancestors = "'self'" if sheet else "'none'"
+        if local_settings:
+            ancestors = "http://127.0.0.1:8001 http://localhost:8001"
+        else:
+            result.headers["X-Frame-Options"] = "SAMEORIGIN" if sheet else "DENY"
         result.headers.update({"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
-                               "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
-                               "Content-Security-Policy": "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
+                               "Referrer-Policy": "no-referrer",
+                               "Content-Security-Policy": f"frame-ancestors {ancestors}; base-uri 'none'; form-action 'self'"})
         return result
 
     return Starlette(routes=[Route("/{path:path}", serve, methods=["GET", "POST"])])

@@ -21,20 +21,32 @@ const Edge = (() => {
 
   // 解析 text/event-stream，對每個事件呼叫 onEvent(name, data)
   async function streamPost(url, body, onEvent) {
-    const resp = await fetch(url, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-    });
+    // The tutor sends headers before queuing or inference. Bound only the connection wait.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    let resp;
+    try {
+      resp = await fetch(url, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body), signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
     if (!resp.ok) {
       let msg = `HTTP ${resp.status}`;
       try { msg = (await resp.json()).detail || msg; } catch (_) {}
       throw new Error(msg);
+    }
+    if (!resp.body || !resp.headers.get("content-type")?.startsWith("text/event-stream")) {
+      throw new TypeError("The tutor stream is unavailable.");
     }
     const reader = resp.body.getReader();
     const dec = new TextDecoder();
     let buf = "";
     for (;;) {
       const { value, done } = await reader.read();
-      if (done) break;
+      if (done) throw new TypeError("The tutor connection ended early.");
       buf += dec.decode(value, { stream: true });
       let idx;
       while ((idx = buf.indexOf("\n\n")) >= 0) {
@@ -44,7 +56,14 @@ const Edge = (() => {
           if (line.startsWith("event:")) name = line.slice(6).trim();
           else if (line.startsWith("data:")) data += line.slice(5).trim();
         }
-        try { onEvent(name, data ? JSON.parse(data) : {}); } catch (e) { console.error(e); }
+        const payload = data ? JSON.parse(data) : {};
+        if (name === "error" || name === "done") {
+          await reader.cancel().catch(() => {});
+          if (name === "error") throw new Error(payload.message || "Please try again.");
+          onEvent(name, payload);
+          return;
+        }
+        onEvent(name, payload);
       }
     }
   }

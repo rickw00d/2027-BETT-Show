@@ -72,3 +72,52 @@ footer{font-size:15px;padding:14px 0 26px}
 #lines,#question{font:18px/1.5 monospace}
 #readingError,.repeat-note{display:block;color:#884200;margin:8px 0}
 #saveReading{background:var(--blue);color:white}
+
+/* The same class display expands without losing the teacher draft. */
+#overview{margin:0 0 20px}
+#classWall{display:block;width:100%;height:248px;border:1px solid var(--line);background:white;border-radius:20px;box-shadow:var(--elevation)}
+#displayBar{display:flex;align-items:center;justify-content:space-between;padding:5px 16px;gap:8px;background:#f3f8fd;color:#284869;font-weight:650}
+#backToTeacher{min-height:40px;padding:7px 14px}
+@media(max-width:940px){#classWall{height:268px}}
+@media(max-width:680px){#classWall{height:396px}}
+@media(max-width:380px){#classWall{height:374px}}
+/* Hide private material from layout, keyboard navigation and screen readers. */
+.presenting body>header,.presenting main>:not(#overview),.presenting dialog{display:none!important}
+.presenting main.wrap{max-width:none;padding:0}
+.presenting #overview{display:flex;flex-direction:column;height:100vh;height:100dvh;margin:0}
+.presenting #classWall{flex:1;min-height:0;border:none;border-radius:0;box-shadow:none}
+#roster{display:flex;gap:10px;flex-wrap:wrap;max-height:142px;overflow:auto;margin-bottom:18px}
+#roster div{font-size:14px;padding:7px 13px;background:#fff;color:#435b71;border-radius:10px;border:1px solid var(--line);border-left:4px solid #5082ba}
+#roster strong{display:block;color:#112943;font-size:15px}
+#roster [data-stage=Submitted]{border-left-color:#c06b07;background:#fff8ed}
+#roster [data-stage=Approved]{border-left-color:#0759b4;background:#e4f1ff}
+#roster [data-stage=Received]{border-left-color:#14875d;background:#e5f8ef;color:#136142}
+@media(min-width:960px) and (min-height:720px){
+  html:not(.presenting) #overview{position:sticky;top:0;z-index:2;background:#f3f8fd;padding-block:5px;margin-bottom:10px}
+  html:not(.presenting):has(#overview:not([hidden])){scroll-padding-top:280px}
+  #classWall{height:254px}
+  main:has(#overview:not([hidden])) .intro{margin:14px 0 8px}
+  main:has(#overview:not([hidden])) h1{font-size:32px}
+  main:has(#overview:not([hidden])) .grid>section{padding:20px}
+  #draft{min-height:100px}
+  #who{margin-bottom:8px}
+}
+
+body:has(.sheet:not([hidden])){height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.sheet{width:100%;border:0;min-height:0;flex:1;background:#f3f8fd}
+header .wrap.bar{max-width:1400px}
+header nav [data-sheet]{border-radius:10px;min-height:46px;white-space:nowrap}
+header nav [aria-current=page],header nav [aria-current=page]:hover{color:white;background:#0759b4}
+#teacherLink{--icon:var(--i-book)}
+#displayLink{--icon:var(--i-screen)}
+#studentLink{--icon:var(--i-pen)}
+#cameraLink{--icon:var(--i-camera)}
+@media(max-width:1060px){
+  header nav{width:100%;justify-content:space-between}
+  header nav [data-sheet]{padding:6px 9px;font-size:15px}
+}
+@media(max-width:640px){
+  header nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+  header nav [data-sheet]{white-space:normal;text-align:center;padding:4px 1px;font-size:clamp(11px,2.75vw,14px);min-height:58px}
+  header nav a[href="/logout"]{grid-column:1/-1;min-height:28px}
+}

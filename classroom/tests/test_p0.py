@@ -32,7 +32,7 @@ class P0(unittest.TestCase):
         self.assertNotIn("Private practice", c.get("/api/stats").text)
         c.post(root+"reset",headers=h)
 
-    def test_thirty(self):
+    def test_fifty(self):
         async def run():
             previous = room.slots
             try:
@@ -41,10 +41,11 @@ class P0(unittest.TestCase):
                     await asyncio.sleep(.005)
                     return "Example", {"completion_tokens":4}
                 with patch("app.room.config.MAX_TUTOR_GENERATIONS",5), patch("app.room.llm.chat",answer):
-                    self.assertEqual(await simulate(Run(count=30,workers=8)),{"workers":4})
+                    self.assertEqual(await simulate(Run(count=50,workers=8)),{"workers":4})
                     await room.task
                     m=room.metrics()
-                    self.assertEqual((m["done"],m["failed"],m["tokens"]),(30,0,120))
+                    self.assertEqual(len({j["question"] for j in room.jobs}),50)
+                    self.assertEqual((m["done"],m["failed"],m["tokens"]),(50,0,200))
                     self.assertGreater(m["mean_tps"],0)
                     self.assertNotIn("reply",m)
                     await simulate(Run(count=30,workers=4))

@@ -1,22 +1,37 @@
 <!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+if(location.hash==="#display")
+  document.documentElement.classList.add("presenting");
+</script>
 <title>Teacher workspace | MSI EdgeXpert</title>
 <link rel="stylesheet" href="/static/teacher.css">
 <link rel="stylesheet" href="/static/workspace.css">
 <link rel="stylesheet" href="/static/voice.css">
 <script src="/static/voice.js"></script>
+<link rel="stylesheet" href="/static/bett.css">
 </head>
 <body>
 <header><div class="wrap bar">
 <div class="name"><img src="/static/msi.png" alt="MSI" width="30" height="48">EdgeXpert</div>
-<nav aria-label="Classroom screens">
-<a href="/m" target="_blank" rel="noopener">Student view</a>
-<a href="/station" target="_blank" rel="noopener">Camera</a>
-<a href="/wall" target="_blank" rel="noopener">Class display</a>
-<a id="settingsLink" href="/settings" target="_blank" rel="noopener">Settings</a></nav>
+<nav aria-label="Classroom sheets">
+<a id="teacherLink" data-sheet="teacher" href="#teacher" aria-current="page">Teacher</a>
+<a id="displayLink" data-sheet="display" href="#display">Class display</a>
+<a id="studentLink" data-sheet="student" href="#student">Student</a>
+<a id="cameraLink" data-sheet="camera" href="#camera">Camera</a>
+<a id="settingsLink" data-sheet="settings" href="#settings">Settings</a>
+</nav>
 </div></header>
-<main class="wrap">
+<iframe id="studentSheet" class="sheet" title="Student workspace" hidden></iframe>
+<iframe id="cameraSheet" class="sheet" title="Camera station" allow="camera 'self'" hidden></iframe>
+<iframe id="settingsSheet" class="sheet" title="Exhibition settings" allow="fullscreen" hidden></iframe>
+<main id="teacherSheet" class="wrap">
 <div class="bar intro"><div><h1>Teacher workspace</h1><p>AI helps you review work. You decide what to share.</p></div><span id="live"></span></div>
+<div id="overview" hidden>
+  <div id="displayBar" hidden><span>Class display</span><button id="backToTeacher" type="button">Back to teacher</button></div>
+  <iframe id="classWall" title="Joining codes and live classroom statistics"></iframe>
+</div>
+<div id="roster" hidden aria-label="Live student activity" role="list"></div>
 <div id="status" role="status"></div>
 <div class="grid">
 <section aria-labelledby="in-title">
@@ -25,7 +40,7 @@
 <div id="empty" hidden><img src="/static/workbook.png" alt="">
 <h3>Waiting for work</h3>
 <p>Open the student view and choose <strong>Check my work</strong> to submit a photo or type a solution.</p>
-<a href="/m" target="_blank" rel="noopener">Open student view<span aria-hidden="true"> ↗</span></a></div>
+<a href="#student">Open student view<span aria-hidden="true"> ↗</span></a></div>
 <button id="editReading" hidden>Correct transcription</button>
 <button id="analyse" hidden>Review selected work</button>
 <button id="claw" hidden>Ask OpenClaw</button>
@@ -43,7 +58,7 @@
 </section></div>
 <details id="simulator"><summary>Classroom simulation <span id="progress"></span></summary>
 <div id="engine"></div><p>Each simulated student sends one question. Live browsers count separately.</p>
-<div class="row"><label>Simulated students <input id="count" type="number" min="1" max="30" value="30"></label>
+<div class="row"><label>Simulated students <input id="count" type="number" min="1" max="50" value="50"></label>
 <label>Parallel requests <input id="workers" type="number" min="1" max="29" value="4"></label>
 <button id="run">Run once</button><button id="stop">Stop</button></div>
 <p id="summary"></p><p id="timings"></p><div id="jobs"></div><pre id="detail"></pre></details>

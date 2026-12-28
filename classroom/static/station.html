@@ -30,8 +30,9 @@
 </style>
 <link rel="stylesheet" href="/static/voice.css">
 <script src="/static/voice.js"></script>
+<link rel="stylesheet" href="/static/bett.css">
 </head>
-<body>
+<body class="camera">
 <header>
   <div class="brand">Write it. Snap it. Fix it.<small>Handwriting check · MSI EdgeXpert</small></div>
   <span class="offline-badge" style="font-size:16px">On-device handwriting check</span>
@@ -84,7 +85,7 @@ const video = document.getElementById("video"), frozen = document.getElementById
 const overlay = document.getElementById("overlay"), result = document.getElementById("result");
 const snap = document.getElementById("snap"), again = document.getElementById("again");
 const camSel = document.getElementById("camera");
-let stream = null, busy = false;
+let stream = null, busy = false, sheetVisible = !window.frameElement?.hidden;
 
 // ---- 攝影機設定(存在本機瀏覽器，展場換光線時可重調) ----
 const CAM_KEY = "edge_station_cam";
@@ -110,7 +111,18 @@ video.addEventListener("loadeddata", updatePreview);
 video.addEventListener("resize", updatePreview);
 const retryCamera = document.getElementById("retryCamera");
 retryCamera.onclick = () => startCamera();
+let cameraAttempt=0;
 async function startCamera(deviceId = camCfg.deviceId) {
+  const attempt=++cameraAttempt;
+  const currentAttempt=()=>sheetVisible && attempt===cameraAttempt;
+  const waiting=setTimeout(()=>{
+    if(!currentAttempt() || stream?.active)return;
+    cameraStatus.textContent="Waiting for camera access";
+    overlay.hidden=false;
+    overlay.textContent="Connect a webcam and allow access in your browser, then select Retry camera.";
+    retryCamera.hidden=false;
+    camSel.disabled=false;
+  },7000);
   retryCamera.hidden = true;
   camSel.disabled = true;
   if (stream) stream.getTracks().forEach(t => t.stop());
@@ -122,24 +134,36 @@ async function startCamera(deviceId = camCfg.deviceId) {
     // Prefer a visible physical camera without opening a temporary stream.
     if (!deviceId) {
       const devices = await navigator.mediaDevices.enumerateDevices();
+      if(!currentAttempt())return;
       deviceId = devices.find(d => d.kind === "videoinput" && d.label && !SKIP_LABEL.test(d.label))?.deviceId;
     }
     const res = RES[camCfg.res || "720"];
     const video_c = { deviceId: deviceId ? { exact: deviceId } : undefined };
     if (res) { video_c.width = { ideal: res[0] }; video_c.height = { ideal: res[1] }; }
+    let acquired;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: video_c });
+      acquired = await navigator.mediaDevices.getUserMedia({ video: video_c });
     } catch (err) {
+      if(!currentAttempt())return;
       if (!["NotReadableError", "AbortError"].includes(err.name)) throw err;
       cameraStatus.textContent = "Trying the camera’s default settings…";
       await new Promise(resolve => setTimeout(resolve, 900));
-      stream = await navigator.mediaDevices.getUserMedia({
+      if(!currentAttempt())return;
+      acquired = await navigator.mediaDevices.getUserMedia({
         video: deviceId ? { deviceId: { exact: deviceId } } : true
       });
     }
+    if(!currentAttempt()){
+      acquired.getTracks().forEach(t=>t.stop());
+      return;
+    }
+    stream=acquired;
+    overlay.hidden=true;
+    retryCamera.hidden=true;
     video.srcObject = stream;
     const track = stream.getVideoTracks()[0];
     track.onended = () => {
+      if(!currentAttempt())return;
       snap.disabled = true;
       cameraStatus.textContent = "Camera disconnected. Reconnect it and select Retry camera.";
       retryCamera.hidden = false;
@@ -148,10 +172,12 @@ async function startCamera(deviceId = camCfg.deviceId) {
     camCfg.deviceId = current; saveCam(camCfg);
 
     const devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+    if(!currentAttempt())return;
     camSel.innerHTML = devices.map((d, i) => `<option value="${d.deviceId}" ${d.deviceId === current ? "selected" : ""}>${Edge.esc(d.label || "Camera " + (i + 1))}</option>`).join("");
     await applySaved(track);
-    buildTuner(track);
+    if(currentAttempt())buildTuner(track);
   } catch (e) {
+    if(!currentAttempt())return;
     stream?.getTracks().forEach(t => t.stop());
     stream = null;
     video.srcObject = null;
@@ -172,7 +198,8 @@ async function startCamera(deviceId = camCfg.deviceId) {
     overlay.textContent = help[e.name] || "Check the USB connection and select Retry camera.";
     retryCamera.hidden = false;
   } finally {
-    camSel.disabled = false;
+    clearTimeout(waiting);
+    if(currentAttempt())camSel.disabled = false;
   }
 }
 camSel.onchange = () => { camCfg = { deviceId: camSel.value, res: camCfg.res }; saveCam(camCfg); startCamera(camSel.value); };
@@ -321,7 +348,19 @@ function updateColorCorrection() {
 function applyColorMode() { video.style.filter = autoColorOn() ? "url(#cc)" : "none"; }
 applyColorMode();
 setInterval(updateColorCorrection, 500);
-startCamera();
+window.addEventListener("message",event=>{
+  if(event.source!==parent || event.origin!==location.origin || typeof event.data?.sheetVisible!=="boolean")return;
+  sheetVisible=event.data.sheetVisible;
+  if(sheetVisible)startCamera();
+  else{
+    cameraAttempt++;
+    stream?.getTracks().forEach(t=>t.stop());
+    stream=null;
+    video.srcObject=null;
+    snap.disabled=true;
+  }
+});
+if(sheetVisible)startCamera();
 </script>
 </body>
 </html>

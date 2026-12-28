@@ -1,0 +1,72 @@
+/* Local theme based on the Bett UK 2027 website palette. No external assets. */
+:root,html.compact{
+ --navy:#001744;--pink:#ff007f;--mint:#2edba9;--lavender:#8a6cf4;--paper:#f6f6f6;
+ --ink:var(--navy);--blue:var(--navy);--accent:var(--navy);--accent-sm:#372077;
+ --text:var(--navy);--line:#cdd2de;--card-edge:#dadde5;--action:var(--navy);
+ --soft:#f3f0ff;--tint:#f3f0ff;--sub:#505770;--bg:var(--paper);--card:white;
+}
+html,body,body:has(.sheet:not([hidden])),html:not(.presenting) #overview{background:var(--paper);color:var(--navy)}
+header,.settingsPage header{background:var(--navy);color:white;border-bottom:4px solid var(--pink)}
+header .name,header .brand,header .brand small,header h1,header .eyebrow,.settingsPage header span{color:white}
+header .name img{background:white;border-radius:6px;padding:2px;object-fit:contain}
+header .name:after{content:"BETT 2027";font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--mint);white-space:nowrap}
+header nav a,header nav a:hover,header .tabs button{color:white}
+header nav [data-sheet]:hover,header .tabs button:hover{background:#372077;color:white}
+header nav [data-sheet][aria-current],header nav [data-sheet][aria-current]:hover,
+header .tabs button[aria-selected=true]{background:white;color:var(--navy);box-shadow:inset 0 -4px var(--pink);border-color:transparent}
+header .tabs button:focus-visible,header nav a:focus-visible{outline-color:var(--mint)}
+header .tabs button{border-radius:10px}
+h1,h2,h3,.compact .join-step h2,.compact .join .big,.compact .kpi .v,#studentId{color:var(--navy)}
+main h1:after,.settingsPage h1:after{content:"";display:block;margin-top:8px;width:46px;height:4px;background:var(--pink);border-radius:4px}
+a,#moreQuestions,.chips button,.settingsPage a{color:#372077}
+#share:enabled,#send:enabled,#submitWork:enabled,#grade .camera-btn,#empty a,
+#saveReading,.btn:not(.ghost):enabled,.settingsPage button.primary,.login button.primary{
+ background:var(--navy);color:white;border-color:var(--navy);box-shadow:inset 0 -4px var(--pink)
+}
+#share:enabled:hover,#send:enabled:hover,#submitWork:enabled:hover,#empty a:hover,#grade .camera-btn:hover,
+.btn:not(.ghost):enabled:hover,.settingsPage button.primary:hover,.login button.primary:hover{background:#372077}
+#entries label:has(:checked),#roster [data-stage=Approved],.chips button:hover{background:#f2efff;border-color:var(--lavender)}
+#roster [data-stage=Received],.shared-mark{background:#d4faef;color:#064d40;border-color:#108b6a}
+#roster [data-stage=Connected]{border-left-color:var(--navy)}
+#roster [data-stage=Submitted]{background:#fff0f7;border-left-color:var(--pink)}
+#analyse:enabled,button#ask:enabled,#run:enabled,#stop:enabled,.chips button,#moreQuestions,.settingsPage button:not(.primary):not(.danger){
+ color:var(--navy);background:#f4f2ff;border-color:#c9c2df
+}
+#displayBar{background:var(--navy);color:white}
+#backToTeacher{color:var(--navy);background:white}
+#classWall{border-color:#dadde5}
+.compact body{background:white}
+.flow,.compact .flow{background:var(--navy);color:white}
+.flow div:last-child,.compact .flow div:last-child{color:var(--mint)}
+.flow div+div:before{color:var(--pink)}
+.flow div:first-child b{color:white}
+.rule{background:var(--pink)}
+html:not(.compact) body:has(#chart) main{padding-top:1rem}
+header .brand small{color:var(--mint)}
+body.camera .overlay{background:rgba(0,23,68,.86);font-size:clamp(17px,1.6vw,28px);text-align:center;padding:20px}
+@media(max-width:1060px){header nav [data-sheet]{font-size:clamp(12px,2vw,15px)}}
+@media(max-width:640px){header nav [data-sheet]{overflow-wrap:anywhere}}
+.net .pill,#openTeacher,.offline-badge{color:var(--navy);background:var(--mint);border:0}
+#openTeacher{padding:.6em .9em;border-radius:10px}
+.net small{color:#fff}
+.kpi.hero{background:var(--navy);border-top-color:var(--pink)}
+.bar>i{background:var(--lavender)}
+.run progress{accent-color:var(--navy)}
+.login{background:var(--navy);color:var(--navy)}
+.login main{border:0;border-top:7px solid var(--pink)}
+.login strong{color:#372077}
+.login #manual{background:white;color:var(--navy);border:1px solid #cdd2de}
+.login input{font-size:20px;letter-spacing:.07em}
+.settingsPage .quick section{border-top:5px solid var(--pink)}
+.settingsPage .quick section.host{border-top-color:var(--lavender)}
+.settingsPage .invite{border:0;padding:0;margin:0}
+.settingsPage .invite b{display:block;font-size:21px}
+.settingsPage header[hidden]{display:none}
+.settingsPage [data-pin] output{color:var(--navy)}
+@media(max-width:720px){
+  header .brand{font-size:23px}
+  body.camera header{flex-wrap:wrap;gap:10px;padding:14px}
+  body.camera .wrap{grid-template-columns:minmax(0,1fr);padding:12px;gap:14px}
+  body.camera .controls{flex-wrap:wrap}
+  body.camera .controls .btn{font-size:16px;padding:10px}
+}

@@ -10,19 +10,22 @@ main{width:min(92vw,420px);padding:clamp(22px,5vw,40px);background:white;border:
 strong{color:#165db9;letter-spacing:.06em;font-size:14px}h1{font-size:1.7rem;line-height:1.22;margin:20px 0}
 label{display:block;font-weight:600}input,button{width:100%;padding:12px;font:inherit;border:1px solid #96aac2;border-radius:9px;margin:6px 0 12px}
 button{background:#1257b2;color:white;font-weight:650;cursor:pointer;border:0}button:disabled{opacity:.65}small{color:#4e647e}p{color:#a22830;margin:0 0 8px}
+/*BETT_THEME*/
 </style>
-<main>
-<strong>MSI EDGEXPERT</strong>
+<body class="login"><main>
+<strong>MSI EdgeXpert · BETT 2027</strong>
 <h1>Join the classroom</h1>
 <form method="post" action="/join">
-<label for="code">Classroom code</label>
-<input type="password" id="code" maxlength="120" required autocomplete="off" autocapitalize="none">
-<button>Join class</button>
+<label for="code">Classroom code or 6-digit PIN</label>
+<input type="password" id="code" name="code" inputmode="numeric" placeholder="6-digit PIN" maxlength="120" required autocomplete="off" autocapitalize="none">
+<button class="primary">Join class</button>
+<button type="button" id="manual">Use saved classroom code</button>
 <p role="alert"></p>
 </form>
 <small>Use anonymous demonstration work only. Close your tabs and sign out when finished.</small>
 </main>
 <script>
+let invited=false;
 const teacher=["/teacher","/settings"].includes(location.pathname);
 const form=document.querySelector("form"), field=document.querySelector("input"), button=document.querySelector("button");
 if(location.hash.startsWith("#code=")){
@@ -30,19 +33,30 @@ if(location.hash.startsWith("#code=")){
  history.replaceState(null,"",location.pathname);
  const code=params.get("code");
  if(location.pathname==="/m" && code && [...code].length<=120){
-  field.value=code;
+  field.value=code;invited=true;
   document.querySelector("label").textContent="Classroom code · ready to join";
  }
 }
 if(teacher){
  document.querySelector("h1").textContent="Teacher sign-in";
- document.querySelector("label").textContent="Teacher password";
+ document.querySelector("label").textContent="Teacher PIN or password";
  field.autocomplete="current-password";
  button.textContent="Sign in";
 }
+const manual=document.getElementById("manual");
+if(teacher)manual.textContent="Use teacher password";
+manual.onclick=()=>{
+ field.value="";
+ const pin=field.inputMode!=="numeric";
+ field.inputMode=pin?"numeric":"text";
+ field.placeholder=pin?"6-digit PIN":teacher?"Teacher password":"Classroom code";
+ document.querySelector("label").textContent=field.placeholder;
+ manual.textContent=pin?(teacher?"Use teacher password":"Use saved classroom code"):"Use 6-digit PIN";
+ field.focus();
+};
 form.onsubmit=async event=>{
  event.preventDefault();
- button.disabled=true;
+ button.disabled=manual.disabled=true;
  const status=document.querySelector("p");
  try{
   const response=await fetch("/join",{method:"POST",headers:{"Content-Type":"application/json"},
@@ -50,7 +64,11 @@ form.onsubmit=async event=>{
   if(response.status===204){location.reload();return}
   status.textContent=response.status===429?"Too many attempts. Wait a minute.":"Check your details and try again.";
  }catch{status.textContent="Connection lost. Please try again."}
- finally{field.value="";button.disabled=false}
+ finally{field.value="";button.disabled=manual.disabled=false}
 };
+if(invited){
+ document.querySelector("p").textContent="Joining your class…";
+ form.requestSubmit();
+}
 </script>
 </html>

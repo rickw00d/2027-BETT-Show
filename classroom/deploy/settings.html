@@ -48,13 +48,37 @@ html[data-local=no] .host{display:none}
 #screen[open] img[hidden]{display:none}
 @media print{body:has(#screen[open])> :not(#screen){display:none}}
 @media(max-width:760px){.grid{grid-template-columns:1fr}main,header div{padding-inline:14px}section{padding:18px}h1{font-size:30px}}
+/*BETT_THEME*/
+.quick{margin:0 0 18px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.quick section{margin:0}
+.quick output{display:block;font:700 32px/1.5 monospace;letter-spacing:.12em;color:var(--navy)}
+.quick small{display:block;min-height:1.6em;color:#47516a}
+#advanced{margin:0 0 24px}
+#advanced summary{font-weight:700;color:var(--navy);cursor:pointer;padding:18px;background:white;border-radius:14px}
+#advanced[open] summary{margin-bottom:16px}
+@media(max-width:700px){.quick{grid-template-columns:1fr}}
 </style>
 </head>
-<body>
+<body class="settingsPage">
 <header><div><strong>EdgeXpert</strong><span>Teacher workspace</span></div></header>
 <main>
 <h1>Settings</h1>
-<p>Manage internet access. Local and intranet sessions stay connected.</p>
+<p>On the EdgeXpert, open Teacher directly. Visitors on the booth Wi-Fi can scan the student QR code without a classroom password.</p>
+<div class="quick">
+<section data-pin="student">
+<h2>Student PIN</h2>
+<p>Online visitors can enter one shared PIN for the next hour. The invitation QR below skips typing altogether.</p>
+<div class="row"><button type="button" class="primary">Create student PIN</button><button type="button" data-end>Cancel PIN</button></div>
+<output></output><small role="status"></small>
+</section>
+<section class="host" data-pin="teacher">
+<h2>Teacher PIN</h2>
+<p>For a second device on the Internet. Use once within five minutes. Keep this PIN private.</p>
+<div class="row"><button type="button" class="primary">Create teacher PIN</button><button type="button" data-end>Cancel PIN</button></div>
+<output></output><small role="status"></small>
+</section>
+</div>
+<details id="advanced"><summary>Saved credentials and online sessions</summary>
 <div class="grid">
 <div>
 <section>
@@ -64,12 +88,6 @@ html[data-local=no] .host{display:none}
 <label for="code">New classroom code</label>
 <div class="field"><input type="password" id="code" minlength="12" maxlength="120" required autocomplete="off" spellcheck="false" placeholder="At least 12 characters"><button type="button" id="show">Show</button></div>
 <div class="row"><button type="button" id="generate">Generate code</button><button type="button" id="copy" disabled>Copy code</button></div>
-<div class="invite">
-<b>Scan to join</b>
-<img id="invite" src="/settings/qr.svg" alt="Student invitation with the saved classroom code">
-<button type="button" id="present" disabled>Show full screen</button>
-<p id="inviteNote">Scan to fill in the current code, then tap <b>Join class</b>. Only show this QR code to invited visitors.</p>
-</div>
 <div class="host"><label for="studentAuth">Current teacher password</label><input type="password" id="studentAuth" autocomplete="current-password"></div>
 <div class="row"><button class="primary">Save classroom code</button></div>
 <p role="status"></p>
@@ -105,6 +123,13 @@ html[data-local=no] .host{display:none}
 </form>
 </section>
 </div></div>
+</details><section style="margin-bottom:18px"><div class="invite">
+<b>Scan to join</b>
+<img id="invite" src="/settings/qr.svg" alt="Student invitation with the saved classroom code">
+<button type="button" id="present" disabled>Show full screen</button>
+<p id="inviteNote">Scan to join online automatically. Only show this QR code to invited visitors.</p>
+</div>
+</section>
 </main>
 <dialog id="screen" aria-labelledby="screenTitle">
 <h2 id="screenTitle">Scan to join the classroom</h2>
@@ -115,7 +140,43 @@ html[data-local=no] .host{display:none}
 <script>
 "use strict";
 const $=id=>document.getElementById(id), local=document.documentElement.dataset.local==="yes";
+if(window!==top)document.querySelector("header").hidden=true;
 const code=$("code");
+for(const card of document.querySelectorAll("[data-pin]")){
+ const output=card.querySelector("output"),note=card.querySelector("small");
+ const buttons=card.querySelectorAll("button");
+ let expiry=0;
+ function forget(){output.textContent="";note.textContent="";expiry=0}
+ const update=()=>{
+   if(!expiry)return;
+   const seconds=Math.ceil((expiry-Date.now())/1000);
+   if(seconds<=0){forget();note.textContent="Expired.";return}
+   note.textContent="Expires in "+Math.floor(seconds/60)+" min "+seconds%60+" s";
+ };
+ setInterval(update,1000);
+ card.addEventListener("click",async e=>{
+   if(!e.target.matches("button"))return;
+   const cancel=e.target.hasAttribute("data-end");
+   buttons.forEach(b=>b.disabled=true);
+   forget();
+   try{
+     const r=await fetch("/settings",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:cancel?"cancel-pin":"pin",role:card.dataset.pin})});
+     if(!r.ok)throw new Error();
+     const data=await r.json();
+     if(cancel){note.textContent="PIN cancelled.";return}
+     output.textContent=data.pin;
+     expiry=Date.now()+data.seconds*1000;
+     update();
+   }catch{note.textContent="Could not update the PIN. Check the gateway and try again."}
+   finally{buttons.forEach(b=>b.disabled=false)}
+ });
+ window.addEventListener("message",e=>{
+   if(e.source===parent && e.data?.sheetVisible===false && card.dataset.pin==="teacher")forget();
+ });
+ document.addEventListener("credentials-changed",e=>{if(e.detail===card.dataset.pin)forget()});
+}
+
 $("studentAuth").required=$("endAuth").required=local;
 function message(container,text,error=false){
  const el=container.querySelector("[role=status]");
@@ -148,7 +209,7 @@ function showInvitation(){
 }
 large.onload=()=>{
  large.hidden=false;
- $("scanHelp").textContent="Use your phone camera. Open the link, then tap Join class.";
+ $("scanHelp").textContent="Scan with your phone camera and open the link to join.";
 };
 large.onerror=()=>{
  large.hidden=true;
@@ -206,6 +267,7 @@ for(const form of document.forms){
    if(response.status===429)return message(form,"Too many attempts. Wait a minute.",true);
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!data.ok)return message(form,data.detail||"Sign in again as a teacher.",true);
+   document.dispatchEvent(new CustomEvent("credentials-changed",{detail:teacher?"teacher":"student"}));
    if(teacher)form.reset();
    if(action==="student"){visibility(false);draft=false;refreshInvite()}
    message(form,{student:"New code saved. Online students have been signed out.",teacher:"Teacher password changed.",signout:"Online students signed out."}[action]);

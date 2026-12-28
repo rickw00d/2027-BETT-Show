@@ -42,10 +42,10 @@ async def local_server(app):
             await task
 
 
-async def pupil(client, gate, number, prompt, timeout):
+async def pupil(client, gate, number, prompt, timeout, level="secondary"):
     row = dict(pupil=f"S{number:02}", status="incomplete", queue_s=None,
                ttft_s=None, complete_s=None, active_at_start=0, tokens=None)
-    body = dict(session_id=f"bench-{number}", level="secondary",
+    body = dict(session_id=f"bench-{number}", level=level,
                 messages=[dict(role="user", content=prompt)])
     await gate.wait()
     sent = row["_sent"] = clock()
@@ -86,14 +86,20 @@ async def pupil(client, gate, number, prompt, timeout):
     return row
 
 
-async def burst(client, prompts, limit):
+def school_level(number):
+    return ("primary", "secondary", "sixth")[(number-1) % 3]
+
+
+async def burst(client, prompts, limit, *, mixed=False):
     if main.STATS.active_tutor or main.STATS.queued:
         raise RuntimeError("Previous batch still active")
     main.tutor_slots = room.slots = asyncio.Semaphore(limit)
     gate = asyncio.Event()
     timeout = 150 * math.ceil(len(prompts)/limit) + 30
-    group = [asyncio.create_task(pupil(client, gate, i, q, timeout))
-             for i, q in enumerate(prompts, 1)]
+    group = []
+    for i, question in enumerate(prompts, 1):
+        level = school_level(i) if mixed else "secondary"
+        group.append(asyncio.create_task(pupil(client, gate, i, question, timeout, level)))
     await asyncio.sleep(0)
     gate.set()
     rows = await asyncio.gather(*group)
@@ -141,8 +147,9 @@ async def run(args):
     folder.mkdir(parents=True)
     prompts = [f"{tasks[i//10]} {topics[i%10]}? Use at most two short sentences."
                for i in range(args.count)]
-    save(folder/"questions.csv", [dict(pupil=f"S{i:02}", question=q)
-                                  for i, q in enumerate(prompts, 1)])
+    if not args.fresh:
+        save(folder/"questions.csv", [dict(pupil=f"S{i:02}", question=q)
+                                      for i, q in enumerate(prompts, 1)])
     meta = dict(device=args.device or platform.machine(), model=config.TUTOR_MODEL,
                 pupils=args.count, max_tokens=config.MAX_TUTOR_TOKENS)
     print(folder, meta, "Model port:", url.port, flush=True)
@@ -150,17 +157,23 @@ async def run(args):
     try:
         async with local_server(main.app) as origin, httpx.AsyncClient(
                 base_url=origin, timeout=None, trust_env=False,
-                limits=httpx.Limits(max_connections=40, max_keepalive_connections=40)) as client:
+                limits=httpx.Limits(max_connections=50, max_keepalive_connections=50)) as client:
             warm = (await burst(client, ["What is a right angle? Answer in one sentence."], 1))[0]
             if warm["status"] != "ok":
                 raise SystemExit(f"Warm-up failed ({warm['status']}). Check the model name and endpoint.")
             for cycle in range(args.rounds):
+                if args.fresh:
+                    prompts = [f"{i + cycle * args.count} + {i % 7 + 2}x = {i * 4 + 59}. "
+                               "How can I start solving this equation? Give one short hint."
+                               for i in range(1, args.count+1)]
+                    save(folder/"questions.csv", [dict(round=cycle+1, pupil=f"S{i:02}", level=school_level(i), question=q)
+                                                  for i, q in enumerate(prompts, 1)])
                 # Rotate which setting runs first to reduce ordering bias.
                 offset = cycle % len(args.parallel)
                 for limit in args.parallel[offset:] + args.parallel[:offset]:
                     info = dict(**meta, round=cycle+1, parallel=limit)
                     print(f"Round {cycle+1}/{args.rounds}, parallel {limit}", flush=True)
-                    rows = await burst(client, prompts, limit)
+                    rows = await burst(client, prompts, limit, mixed=args.fresh)
                     stats = summary(rows)
                     save(folder/"students.csv", [info | r for r in rows])
                     save(folder/"summary.csv", [info | stats])

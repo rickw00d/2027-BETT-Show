@@ -1,4 +1,19 @@
-# 30 名學生同時提問的等待時間
+# 30 或 50 名學生同時提問的等待時間
+
+## 50 人壓測
+
+在專案根目錄執行。下列第一個指令用相同的 50 題分兩輪測試，第二個指令另開隔離教室驗證同步，不會呼叫模型。
+
+```bash
+DEVICE=GB10-B PUPILS=50 bash benchmark-bett.sh 4 50
+(cd classroom && .venv/bin/python stress_sync.py)
+```
+
+每輪 S01 至 S50 同時送出，應用程式上限分別為 4 和 50，模型端排程由 Ollama 管理。50 人的 P95 為第 48 筆成功時間（全數成功時）。同步測試確認 50 個獨立工作階段加入並提交作業，僅 S25 獲核准和回傳，其他 49 個收件匣維持空白。
+
+現場快速展示可開啟 [Teacher](http://127.0.0.1:8001/teacher) → **Classroom simulation**，設定 **Simulated students** 為 50，按 **Run once**。展示模式由背景工作依序取題，保留真人提問名額，模擬數量與實際連線人數分開顯示。要量測同步送出至首字的時間，請用上述指令。
+
+## 預設 30 人測試
 
 每台 EdgeXpert 獨立跑相同測試。請以一般使用者執行，測試期間暫停其他推論工作。第二台全新 Ubuntu 主機可用以下指令安裝。已有專案和環境時，只要在專案根目錄執行 `git pull --ff-only`。
 
@@ -32,3 +47,17 @@ DEVICE=GB10-B ROUNDS=5 bash benchmark-bett.sh 1 2 4 6 8 12 16 20 30
 優先比較每輪都完成 30/30 的設定，再比較 p95_ttft_s、p95_complete_s、max_complete_s 與 batch_s。不要用總時間除以 30 推算個人等待時間。原有 `--workers` 模式仍供舊版教室測試使用，兩者計時方式不同。
 
 在 Ubuntu 複驗完整測試套件可執行 `(cd classroom && .venv/bin/python -m unittest discover -s tests)`。
+
+## GB10-B 首字延遲驗收
+
+先依 [安裝說明](INSTALL.md#optional-gb10-fast-tutor-for-50-simultaneous-questions) 啟用並等候預熱完成。在展場無其他推論工作時執行。原本的 benchmark-bett.sh 仍測 Ollama。
+
+```bash
+cd classroom
+export BETT_TUTOR_KEY_FILE="$HOME/.config/bett-classroom/fast-tutor.key"
+args=(--device GB10-B-llama --base-url http://127.0.0.1:18181/v1 --model qwen2.5vl:7b --count 50 --parallel 50)
+.venv/bin/python run_class_test.py "${args[@]}"
+.venv/bin/python run_class_test.py "${args[@]}" --fresh --rounds 3
+```
+
+第一組為固定 50 題。第二組每輪更換方程式，輪流指定 primary、secondary 和 sixth。每輪須 50/50 成功，且 p95_ttft_s 不超過 5 秒。從本機 HTTP 送出至首個非空白文字計時，包含排隊，不含服務啟動、手機網路和畫面繪製。首字和完整回覆分開比較。

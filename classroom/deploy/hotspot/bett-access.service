@@ -1,0 +1,11 @@
+[Unit]
+Description=Ensure BETT hotspot and student HTTP shortcut
+After=NetworkManager.service bett-booth.service
+PartOf=bett-booth.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/bett-access-check
+TimeoutStartSec=60
+NoNewPrivileges=true
+ProtectHome=yes
+ProtectSystem=strict

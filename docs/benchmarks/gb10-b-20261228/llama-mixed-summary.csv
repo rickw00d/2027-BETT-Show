@@ -1,0 +1,4 @@
+device,model,pupils,max_tokens,round,parallel,completed,failed,peak_active,send_span_s,batch_s,tokens_per_s,mean_queue_s,p50_queue_s,p95_queue_s,max_queue_s,mean_ttft_s,p50_ttft_s,p95_ttft_s,max_ttft_s,mean_complete_s,p50_complete_s,p95_complete_s,max_complete_s
+GB10-B-llama,qwen2.5vl:7b,50,600,1,50,50,0,50,0.014424,7.260027,128.374171,1e-06,0.0,1e-06,5e-06,1.81155,1.810925,1.819579,1.821536,4.356433,3.990198,7.121765,7.247163
+GB10-B-llama,qwen2.5vl:7b,50,600,2,50,50,0,50,0.014124,5.273106,176.176998,1e-06,0.0,1e-06,2e-06,1.483295,1.482605,1.494728,1.496422,3.363901,3.150978,5.171054,5.268818
+GB10-B-llama,qwen2.5vl:7b,50,600,3,50,50,0,50,0.005333,5.846536,170.528316,0.0,0.0,1e-06,2e-06,1.247504,1.248176,1.253254,1.25443,3.504645,3.463499,5.247893,5.843939

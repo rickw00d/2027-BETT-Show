@@ -1,0 +1,16 @@
+table ip bett_access
+delete table ip bett_access
+table ip bett_access {
+  chain incoming {
+    type nat hook prerouting priority -110; policy accept;
+    iifname "@DEVICE@" ip saddr 10.42.0.0/24 ip daddr 10.42.0.1 tcp dport 80 counter dnat to 10.42.0.1:8001
+  }
+  chain local {
+    type nat hook output priority -110; policy accept;
+    oifname "lo" ip daddr 10.42.0.1 tcp dport 80 counter dnat to 10.42.0.1:8001
+  }
+  chain restricted {
+    type filter hook input priority -20; policy accept;
+    iifname != "@DEVICE@" iifname != "lo" ip daddr 10.42.0.1 tcp dport { 80, 8001 } drop
+  }
+}

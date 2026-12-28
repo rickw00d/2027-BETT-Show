@@ -87,3 +87,5 @@ main{padding-bottom:30px!important}
  #chat{padding:5px}
  .msg{max-width:96%}
 }
+#mySession{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;margin:-6px 0 16px;font-size:15px;color:#335574}
+#studentId{font-variant-numeric:tabular-nums;color:#0758ac}

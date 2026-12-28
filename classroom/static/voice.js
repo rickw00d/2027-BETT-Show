@@ -109,6 +109,9 @@ const Voice = (() => {
   function clear(parent) {
     if (current && parent.contains(current.button)) stop();
   }
+  window.addEventListener("message",event=>{
+    if(event.origin===location.origin && event.source===parent && event.data?.sheetVisible===false)stop();
+  });
   window.addEventListener("pagehide", () => stop());
   document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
   return {add, clear, stop};

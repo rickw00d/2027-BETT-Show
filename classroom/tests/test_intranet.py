@@ -52,3 +52,40 @@ class Intranet(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(r.headers["content-type"], "text/event-stream")
             self.assertNotIn("x-teacher", self.sent[0].headers)
             self.assertEqual(self.sent[0].url.host, "127.0.0.1")
+
+    async def test_short_link_only_for_hotspot_students(self):
+        ip = "10.42.0.1"
+        app = gateway(ip, ipaddress.ip_network("10.42.0.0/24"),
+                      httpx.MockTransport(lambda req: httpx.Response(200)), hotspot=True)
+        async with self.client() as c:
+            self.assertEqual((await c.get("/", headers={"host": "192.168.50.10"})).status_code, 403)
+        for source in ("10.42.0.123", "172.16.129.144"):
+            transport = httpx.ASGITransport(app=app, client=(source, 10001))
+            async with httpx.AsyncClient(transport=transport, base_url="http://" + ip) as c:
+                for path in ("/teacher", "/api/teacher/state", "/settings", "/hotspot/wifi.svg"):
+                    self.assertEqual((await c.get(path)).status_code, 403)
+                self.assertEqual((await c.post("/m")).status_code, 403)
+                self.assertEqual((await c.get("/", headers={"host": "untrusted.example"})).status_code, 403)
+                if source.startswith("172."):
+                    self.assertEqual((await c.get("/")).status_code, 403)
+                    continue
+                for path in ("/", "/m", "/?next=example"):
+                    response = await c.get(path, follow_redirects=True)
+                    self.assertEqual(response.status_code, 200)
+                    self.assertEqual(str(response.url), "http://10.42.0.1:8001/m")
+
+    async def test_venue_changes_leave_hotspot_alone(self):
+        from unittest.mock import patch
+        from deploy.intranet import address, InterfaceServer
+        import uvicorn
+        network = ipaddress.ip_network("192.168.1.0/24")
+        with patch("deploy.intranet.subprocess.run") as run:
+            run.return_value.returncode = 0
+            run.return_value.stdout = b'[{"addr_info":[{"local":"172.16.129.144"}]}]'
+            self.assertIsNone(address("ethernet", network))
+            run.return_value.stdout = b'[{"addr_info":[{"local":"192.168.1.45"}]}]'
+            self.assertEqual(address("ethernet", network), "192.168.1.45")
+            server = InterfaceServer(uvicorn.Config(self.app,host="192.168.1.45"),"ethernet",network)
+            self.assertFalse(await server.on_tick(50))
+            run.return_value.stdout = b'[{"addr_info":[{"local":"192.168.1.47"}]}]'
+            self.assertTrue(await server.on_tick(100))

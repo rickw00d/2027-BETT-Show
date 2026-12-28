@@ -21,6 +21,8 @@
     }catch(e){result.textContent=e.message}
     finally{submit.disabled=photo.disabled=false;result.scrollIntoView({block:"nearest"})}
   };
+  const tag=document.getElementById("studentId"), stage=document.getElementById("myStage");
+  if(tag)tag.textContent="Student "+sid.slice(-5);
   let shown=null;
   function display(recipient,text){
     Voice.clear(box);
@@ -39,11 +41,21 @@
   }
   async function poll(){
     try{
+      if(window.frameElement?.hidden)return;
       const recipient=sid;
-      const {text}=await post('/api/inbox',{});
-      if(recipient!==sid)return;
-      if(shown?.recipient!==recipient || shown.text!==text)display(recipient,text);
-    }catch{Voice.clear(box);box.replaceChildren();box.hidden=true;shown=null}
+      const ack=shown?.recipient===recipient ? shown.receipt : null;
+      const {text,receipt,stage:status}=await post('/api/inbox',{sync:true,received:ack});
+      if(recipient!==sid || window.frameElement?.hidden)return;
+      if(shown?.recipient!==recipient || shown.text!==text || shown.receipt!==receipt){
+        display(recipient,text);
+        shown.receipt=receipt;
+        if(receipt && text){
+          // Confirm only after rendering. The next poll retries a lost acknowledgement.
+          await post('/api/inbox',{sync:true,received:receipt}).catch(()=>{});
+        }
+      }
+      if(stage)stage.textContent=text?"Feedback received":status==="Submitted"?"Awaiting teacher review":"Connected";
+    }catch{if(stage)stage.textContent="Reconnecting…";Voice.clear(box);box.replaceChildren();box.hidden=true;shown=null}
     finally{setTimeout(poll,2000)}
   }
   poll();

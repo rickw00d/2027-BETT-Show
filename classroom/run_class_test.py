@@ -35,20 +35,21 @@ if __name__=="__main__":
     parser.add_argument("--count",type=int,default=30)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--workers",type=int,default=1)
-    mode.add_argument("--parallel", type=int, nargs="+", choices=range(1,31),
-                      metavar="N", help="Simultaneous tutor test, one or more application limits (1-30)")
+    mode.add_argument("--parallel", type=int, nargs="+", choices=range(1,51),
+                      metavar="N", help="Simultaneous tutor test, one or more application limits (1-50)")
+    parser.add_argument("--fresh", action="store_true", help="Use different maths questions each round across three school levels")
     parser.add_argument("--rounds", type=int, default=1, help="Rounds per limit in --parallel mode")
     parser.add_argument("--model", help="English tutor model for --parallel")
     parser.add_argument("--device", help="Device label for --parallel")
     parser.add_argument("--base-url", help="Local OpenAI-compatible model endpoint for --parallel")
     args=parser.parse_args()
     if args.parallel:
-        if not 1 <= args.count <= 30 or max(args.parallel) > args.count or args.rounds < 1:
-            parser.error("Require 1 <= parallel <= count <= 30 and rounds >= 1")
+        if not 1 <= args.count <= 50 or max(args.parallel) > args.count or args.rounds < 1:
+            parser.error("Require 1 <= parallel <= count <= 50 and rounds >= 1")
         if len(set(args.parallel)) != len(args.parallel):
             parser.error("Duplicate parallel limit")
         from tutor_benchmark import run
         raise SystemExit(asyncio.run(run(args)))
-    if args.rounds != 1 or args.model or args.device or args.base_url:
+    if args.fresh or args.rounds != 1 or args.model or args.device or args.base_url:
         parser.error("Use --parallel for live tutor options")
     asyncio.run(benchmark(args.count,args.workers))

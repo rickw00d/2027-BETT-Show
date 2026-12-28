@@ -17,7 +17,8 @@ router = APIRouter()
 topics = ["fractions", "gravity", "photosynthesis", "prime numbers", "evaporation",
           "the water cycle", "percentages", "magnets", "decimals", "ratios"]
 tasks = ["Give me one hint about", "Ask me a short practice question about",
-         "Use an everyday example to explain", "What is a common mistake about"]
+         "Use an everyday example to explain", "What is a common mistake about",
+         "How can I check my understanding of"]
 
 
 class Classroom:
@@ -32,6 +33,8 @@ class Classroom:
         self.started = self.ended = 0.0
         self.run_id = 0
         self.published = {}
+        self.receipts = {}
+        self.delivered = set()
         self.lock = asyncio.Lock()
 
     def submit(self, sid, result, *, photo=False, corrected=False):
@@ -50,6 +53,22 @@ class Classroom:
         if proof:
             item["hint"] = proof.hint()
         self.published.pop(sid, None)
+        self.receipts.pop(sid, None)
+        self.delivered.discard(sid)
+
+    def progress(self):
+        # Public display only gets totals for current submissions.
+        return dict(submitted=len(self.entries), approved=len(self.published),
+                    received=len(self.delivered))
+
+    def stage(self, sid):
+        if sid in self.delivered:
+            return "Received"
+        if sid in self.published:
+            return "Approved"
+        if sid in self.entries:
+            return "Submitted"
+        return "Connected"
 
     def metrics(self):
         elapsed = (self.ended or time.monotonic()) - self.started if self.jobs else 0
@@ -141,8 +160,14 @@ async def console():
 
 @admin.get("/state")
 async def state():
-    return dict(openclaw=assistant.available(), entries=[dict(e,shared=s in room.published) for s,e in room.entries.items()],
-                max_workers=min(29, max(1, config.MAX_TUTOR_GENERATIONS-1)), model=config.TUTOR_MODEL,device=config.DEVICE_NAME,live=STATS.snapshot()["online"],
+    live = STATS.snapshot()["online"]
+    browsers = [dict(student="Student " + sid[-5:], stage=room.stage(sid),
+                     questions=STATS.tutor_questions.get(sid, 0))
+                for sid in STATS.sessions if not sid.startswith("station-")]
+    return dict(openclaw=assistant.available(), browsers=browsers,
+                entries=[dict(e, shared=s in room.published, received=s in room.delivered)
+                         for s, e in room.entries.items()],
+                max_workers=min(29, max(1, config.MAX_TUTOR_GENERATIONS-1)), model=config.TUTOR_MODEL,device=config.DEVICE_NAME,live=live,
                 jobs=room.jobs,simulation=room.metrics(),generation=room.generation)
 
 
@@ -266,6 +291,8 @@ async def approve(body: Publication):
     selected = select(body)
     for sid in selected:
         room.published[sid] = {"text": body.text.strip()}
+        room.receipts[sid] = secrets.token_hex(16)
+        room.delivered.discard(sid)
     return {"sent":len(selected)}
 
 
@@ -287,13 +314,25 @@ async def submit(body: Working):
     return {"pending":True}
 
 
+class InboxPoll(Inbox):
+    sync: bool = False
+    received: str | None = Field(default=None, max_length=32)
+
+
 @router.post("/api/inbox")
-async def inbox(body: Inbox):
-    return room.published.get(body.session_id) or {"text": ""}
+async def inbox(body: InboxPoll):
+    sid = body.session_id
+    message = room.published.get(sid) or {"text": ""}
+    if not body.sync:
+        return message
+    receipt = room.receipts.get(sid)
+    if receipt and body.received == receipt:
+        room.delivered.add(sid)
+    return dict(**message, receipt=receipt, stage=room.stage(sid))
 
 
 class Run(BaseModel):
-    count: int = Field(ge=1,le=30)
+    count: int = Field(ge=1,le=50)
     workers: int = Field(default=1,ge=1,le=29)
 
 
@@ -326,6 +365,9 @@ async def reset():
         room.generation += 1
         room.entries.clear()
         room.published.clear()
+        room.receipts.clear()
+        room.delivered.clear()
+        STATS.tutor_questions.clear()
         room.jobs.clear()
     return {"reset":True}
 
