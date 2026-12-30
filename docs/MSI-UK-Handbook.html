@@ -4,6 +4,14 @@
 section{background:white;width:210mm;height:296mm;position:relative;padding:15mm 17mm;margin:auto;break-after:page}section:last-child{break-after:auto}
 header,footer{display:flex;justify-content:space-between;font:bold 10pt Arial;letter-spacing:1px;border-bottom:3px solid #d11c62;padding-bottom:4mm}footer{position:absolute;bottom:11mm;left:17mm;right:17mm;border:0;border-top:1px solid #8894ab;padding:4mm 0 0;color:#435273}
 h1{font-size:28pt;letter-spacing:-1px;line-height:1.1;margin:9mm 0 4mm}h2{font-size:15pt;margin:6mm 0 1mm;color:#9c1049}p{margin:1mm 0 3mm}aside{background:#eaf6f6;border-left:5px solid #00867d;padding:4mm;margin:5mm 0}code,pre{font:11pt/1.45 monospace}pre{margin:2mm 0 0}.pair{display:flex;gap:4mm}.pair aside{flex:1;margin:2mm 0}b{color:#10234e}small{font-size:10pt}li{margin:2mm 0}ol{padding-left:6mm}
+
+figure{margin:0}img{display:block;width:100%;border:1px solid #bbc6da}
+.crop{overflow:hidden;border:1px solid #bbc6da} .crop img{border:0}
+.phones{display:flex;gap:7mm;margin-top:4mm}.phones figure{flex:1;min-width:0}
+.phones img{width:80%;margin:auto}figcaption{font-size:11pt;line-height:1.32;margin:2.5mm 0}
+.guide h1{margin:6mm 0 3mm;font-size:25pt}.guide h2{margin-top:4mm}
+.guide aside{margin:4mm 0}.guide p{font-size:11.5pt}
+@media screen{section{margin:6mm auto}}
 </style>
 <section><header>MSI UK • BETT 2027<span>01 / OPEN THE STAND</span></header>
 <h1>EdgeXpert stand handbook</h1>
@@ -20,12 +28,13 @@ h1{font-size:28pt;letter-spacing:-1px;line-height:1.1;margin:9mm 0 4mm}h2{font-s
 </ol>
 <h2>Before turning the screen towards visitors</h2>
 <p>Show only <b>Class display</b>. The first QR code contains the Wi-Fi password. Show it only to invited participants. Keep Settings, teacher notes, PINs and previous work out of view.</p>
-<footer>MSI UK • FIELD COPY<span>30 DEC 2026   /   1 OF 3</span></footer></section>
+<aside><b>Picture guide</b> &nbsp; Join on page 3 • Submit on page 4 • Approve on page 5 • Check receipt on page 6 • Troubleshoot on page 7.</aside>
+<footer>MSI UK • FIELD COPY<span>30 DEC 2026   /   1 OF 7</span></footer></section>
 <section><header>MSI UK • BETT 2027<span>02 / PRESENT</span></header>
 <h1>Show one private hint</h1>
 <p><b>Opening line</b> &nbsp; “Two pupils are working on equations. Watch what happens on both phones when the teacher sends a hint to just one pupil.”</p>
 <h2>0–1 minute &nbsp; Join and submit</h2>
-<p>Use the two QR codes on page 1. On each phone choose <b>Check my work → Type your work for teacher review</b>. Copy the lines exactly, including the mistake on A. Choose <b>Submit to teacher</b>.</p>
+<p>Scan the two live QR codes as shown on page 3. On each phone choose <b>Check my work → Type your work for teacher review</b>. Copy the lines exactly, including the mistake on A. Choose <b>Submit to teacher</b>.</p>
 <div class="pair"><aside><b>Phone A • Needs a hint</b><pre>2(x + 3) = 14
 2x + 6 = 14
 2x = 20
@@ -39,8 +48,50 @@ x = 4</pre></aside></div>
 <p>Choose <b>Approve and share</b>. Check that A receives the hint and B receives nothing. Return to <b>Class display</b> before showing the screen. For a fresh group, expect <b>2 Submitted → 1 Approved → 1 Received</b>. Receipt means the browser displayed the message.</p>
 <aside><b>For a five-minute demonstration</b> photograph a handwritten copy of A. Compare each line with the paper. If needed, use <b>Correct transcription → Save and recheck</b>, then reselect the corrected work before approval.</aside>
 <p>If the wrong phone receives anything, stop sharing, hide the screen and alert the stand lead. Use anonymous samples only.</p>
-<footer>MSI UK • FIELD COPY<span>30 DEC 2026   /   2 OF 3</span></footer></section>
-<section><header>MSI UK • BETT 2027<span>03 / RECOVER AND CLOSE</span></header>
+<footer>MSI UK • FIELD COPY<span>30 DEC 2026   /   2 OF 7</span></footer></section>
+<section class="guide"><header>MSI UK • BETT 2027<span>03 / HOST MONITOR</span></header>
+<h1>1 &nbsp; Open the classroom</h1>
+
+<p>On the EdgeXpert, visit <code>http://127.0.0.1:8001/teacher</code>. Start with the screen facing you. These screenshots use a demonstration class. The grey squares cover the QR codes. Scan the codes on the live screen only.</p>
+<h2>1A &nbsp; Choose Class display</h2>
+<div class="crop" style="height:64mm"><img src="uk-screens/workspace.png" alt="Teacher workspace with Class display beside Teacher in the top navigation"></div>
+<p>Find <b>Class display</b> immediately to the right of <b>Teacher</b> at the top. Select it before showing the screen to visitors.</p>
+<h2>1B &nbsp; Scan both codes on each phone</h2>
+<div class="crop" style="height:79mm"><img src="uk-screens/join.png" alt="Public display with two joining codes on the left and Back to teacher at the top right"></div>
+<p>Scan the upper code to join Wi-Fi, then the lower code to open the student page. Wait for <b>Connected</b> to reach 2. Keep this view on the monitor while visitors work.</p>
+<footer>MSI UK • FIELD COPY<span>30 DEC 2026   /   3 OF 7</span></footer></section>
+<section class="guide"><header>MSI UK • BETT 2027<span>04 / BOTH PHONES</span></header>
+<h1>2 &nbsp; Submit the two examples</h1>
+
+<p>Use the examples on page 2. Start on phone A, then repeat on B. The labels below are examples. Match each phone to its own label on the day.</p>
+<div class="phones">
+<figure><img src="uk-screens/student.png" alt="Student aaaaa on the Ask the tutor tab"><figcaption><b>2A &nbsp; Identify the phone.</b> Read the label beneath School level. Tap <b>Check my work</b> in the top bar.</figcaption></figure>
+<figure><img src="uk-screens/type.png" alt="Sample A entered in the expanded teacher review form"><figcaption><b>2B &nbsp; Type the working.</b> Expand <b>Type your work for teacher review</b>. Enter one line per step. Tap <b>Submit to teacher</b>.</figcaption></figure>
+</div>
+<aside><b>Check before moving on.</b> Keep the mistake on line 3 of A. Enter the correct example on B. Wait for both phones to confirm submission and for the public display to show <b>2 Submitted</b>.</aside>
+<footer>MSI UK • FIELD COPY<span>30 DEC 2026   /   4 OF 7</span></footer></section>
+<section class="guide"><header>MSI UK • BETT 2027<span>05 / PRIVATE REVIEW</span></header>
+<h1>3 &nbsp; Send a hint to A only</h1>
+
+<p>Turn the monitor away from visitors. Choose <b>Back to teacher</b> in the top right of Class display. Confirm the two student labels before selecting either submission.</p>
+<img src="uk-screens/approve.png" alt="Teacher view with aaaaa selected, bbbbb unselected and a hint ready for approval">
+<h2>3A &nbsp; Check the left column</h2>
+<p>Tick only <b>Student aaaaa</b> in this example. Leave <b>Student bbbbb</b> unticked. Select <b>Review selected work</b> and compare the first error with page 2.</p>
+<h2>3B &nbsp; Check the right column</h2>
+<p>In <b>Your feedback</b>, enter the hint on page 2. Check the name beside <b>Selected work</b>. Check both inboxes are empty, then press <b>Approve and share</b> once.</p>
+<footer>MSI UK • FIELD COPY<span>30 DEC 2026   /   5 OF 7</span></footer></section>
+<section class="guide"><header>MSI UK • BETT 2027<span>06 / DELIVERY CHECK</span></header>
+<h1>4 &nbsp; Compare the two phones</h1>
+
+<div class="phones">
+<figure><img src="uk-screens/received.png" alt="Student aaaaa sees From your teacher and Listen to feedback"><figcaption><b>Phone A · Feedback received.</b> Check the blue <b>From your teacher</b> panel. Tap <b>Listen to feedback</b>.</figcaption></figure>
+<figure><img src="uk-screens/other.png" alt="Student bbbbb remains at Awaiting teacher review without a hint"><figcaption><b>Phone B · Awaiting teacher review.</b> No hint should appear. If B receives the message, stop and alert the stand lead.</figcaption></figure>
+</div>
+<h2>Return to Class display before showing the monitor</h2>
+<div class="crop" style="height:36mm"><img src="uk-screens/counts.png" alt="Public display showing two connected, two submitted, one approved and one received"></div>
+<p>Check the four counters for a fresh two-person class. <b>Received</b> confirms that the browser displayed the hint. Follow page 7 to close the session.</p>
+<footer>MSI UK • FIELD COPY<span>30 DEC 2026   /   6 OF 7</span></footer></section>
+<section><header>MSI UK • BETT 2027<span>07 / RECOVER AND CLOSE</span></header>
 <h1>Keep the session running</h1>
 <h2>A phone cannot connect</h2>
 <p>Stay on the stand Wi-Fi. Temporarily switch off mobile data, reopen <code>http://10.42.0.1</code> and retry in the same tab. Restore mobile data afterwards. If asked to wait, allow one minute before resending. Check the original question is still in the box.</p>
@@ -54,4 +105,4 @@ x = 4</pre></aside></div>
 <p>If a visitor discloses harm, pause the demo, protect their privacy and follow the venue’s safeguarding procedure. The app does not automatically alert staff.</p>
 <h2>Between groups and at closing</h2>
 <p>Stop simulations. Check everyone has finished and obtain permission before <b>Clear class work</b>. Previous read-only work remains separate. For an online group, privately choose <b>Generate code → Save classroom code</b> to end earlier online sessions. Ask visitors to close their tabs. At closing, save authorised work and use Ubuntu’s normal shutdown.</p>
-<footer>MSI UK • FIELD COPY<span>30 DEC 2026   /   3 OF 3</span></footer></section></html>
+<footer>MSI UK • FIELD COPY<span>30 DEC 2026   /   7 OF 7</span></footer></section></html>

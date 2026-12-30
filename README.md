@@ -8,7 +8,7 @@ Visitors can ask an AI tutor for a hint, photograph handwritten maths and listen
 
 ## Opening the stand
 
-[MSI UK handbook · print A4](docs/MSI-UK-Handbook.pdf) · [Editable HTML](docs/MSI-UK-Handbook.html) · [Opening and recovery procedure](INSTALL.md#stand-opening-and-recovery)
+[MSI UK illustrated handbook · 7 pages · print A4](docs/MSI-UK-Handbook.pdf) · [Editable HTML](docs/MSI-UK-Handbook.html) (keep [uk-screens](docs/uk-screens/) alongside it) · [Opening and recovery procedure](INSTALL.md#stand-opening-and-recovery)
 
 Allow **60 seconds** after power-on. Check a phone can join the stand Wi-Fi, receive an answer and play it aloud before inviting visitors. Use **Class display** for the audience. Keep teacher review private.
 
