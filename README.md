@@ -6,6 +6,14 @@ Visitors can ask an AI tutor for a hint, photograph handwritten maths and listen
 
 [Presentation brief](BETT_2027_BRIEF.md) · [GB10 measurements](evidence/gb10-classroom.csv)
 
+## Opening the stand
+
+[MSI UK handbook · print A4](docs/MSI-UK-Handbook.pdf) · [Editable HTML](docs/MSI-UK-Handbook.html) · [Opening and recovery procedure](INSTALL.md#stand-opening-and-recovery)
+
+Allow **60 seconds** after power-on. Check a phone can join the stand Wi-Fi, receive an answer and play it aloud before inviting visitors. Use **Class display** for the audience. Keep teacher review private.
+
+On 30 December 2026, GB10-B served both pages by 22.5 s and completed a tutor reply by 23.5 s, before desktop login. Synthetic photo marking finished at 35.7 s, after login. No default route was detected during the checks. In a separate gateway interruption test, the student page returned after **10.74 s**. The classroom stayed running and all 14 archived submissions matched. These timings are observations from one host.
+
 ## Latest privacy update · 30 December 2026
 
 The updated tutor completed 882 text requests alongside 20 simulated photos with 50 pupils. P95 was **2.01 s to first text, 10.86 s to completion and 8.01 s per photo**. These [model timings](docs/benchmarks/gb10-b-p0-20261230/) exclude the classroom gateway and network. Run [boot checks](INSTALL.md#gb10-boot-checks) before opening the booth.

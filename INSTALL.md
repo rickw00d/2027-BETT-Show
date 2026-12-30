@@ -295,6 +295,23 @@ Run as the exhibition desktop user after installing the hybrid profile, intranet
 
 Verify a cold boot separately with the internet disconnected and a second device connected to the hotspot before desktop login. Confirm a live question and photo submission. For the tested GB10-B Python environment, use `classroom/requirements-gb10.lock` as a pip constraints file with the required packages. Fresh installation from this snapshot is pending verification.
 
+### Stand opening and recovery
+
+Print the [MSI UK handbook](docs/MSI-UK-Handbook.pdf) and keep a copy beside the monitor. Run terminal commands from the repository root as the exhibition user.
+
+1. Before an offline cold start, save authorised work, shut down normally and disconnect upstream links. Keep the Wi-Fi hotspot configured. For a recorded test, arm the check **before shutdown** as described below.
+2. Power on and allow 60 seconds. For pre-login acceptance, use a second device before signing in. Disable mobile data temporarily, join BETT-GB10-B and open http://10.42.0.1. Check a streamed reply, **Listen** on the speaker and photo marking with anonymous work. Restore mobile data afterwards.
+3. Sign in. Run `./boot-bett.sh --check`. Open [Teacher](http://127.0.0.1:8001/teacher) privately. Confirm two phones can join and only the selected recipient gets approved feedback. Switch to **Class display** before showing the monitor.
+4. If both phones lose access, allow 15 seconds and retry in the same tab. Check the hotspot and run the checks again. With Ollama active, use `./boot-bett.sh --start` for missing services. Recheck after warm-up. If unresolved, use the printed examples. Obtain approval and preserve live work before any classroom restart.
+
+**GB10-B evidence, 30 December 2026.** The first attempt detected a wired default route and stopped. On the second boot, 40 slots were ready at 21.29 s, both pages at 22.5 s, WAV synthesis at 23.0 s and a streamed answer at 23.5 s. Login occurred at 34.2 s. A synthetic image was processed at 35.7 s. The wired default route appeared at 115.74 s. The checks establish local operation without a detected default route at sampling times. Physical power removal, phone use and audible output require an observer.
+
+In a separate test with Ethernet connected, the main `bett-hotspot` process received SIGTERM. The student page became unavailable and systemd restored it in 10.74 s. The classroom PID stayed unchanged and 14 archived records matched. This tested the gateway only. [Detailed test log](DEVELOPMENT_STATUS.md).
+
+### One-off offline cold boot verification
+
+On the configured GB10-B hotspot host with Pillow installed, run `./arm-offline-check.sh` as the exhibition user before shutting down. Save any live work first. Disconnect upstream links, retain the hotspot and power on. Before signing in, join BETT-GB10-B on a phone with mobile data off and test http://10.42.0.1, a question, Listen and a photo. After login read `cat ~/.local/state/bett-classroom/boot-$(cat /proc/sys/kernel/random/boot_id).log`. Re-arm before each new attempt. A default route at a sampling point stops the check. Local probes cannot prove physical power loss, continuous network isolation, speaker output or phone connectivity. The synthetic check creates a test session without submitting class work. Disable the unit with `systemctl --user disable bett-offline-check.service` if no longer needed.
+
 ### Fast tutor checks
 
 Wait for **40 tutor slots ready** on the hybrid profile or **50 tutor slots ready** on the original profile. The user service primes the shared teaching instructions before the classroom starts. The key stays under the user's private configuration directory. Do not copy it into the repository. Check GPU use with `nvidia-smi`. Recheck the bundled executable and model paths after Ollama upgrades. The model must stay installed.

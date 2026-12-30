@@ -1,0 +1,57 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><title>MSI UK | BETT 2027 stand handbook</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;background:#ddd;font:12pt/1.42 Arial,sans-serif;color:#152348;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+section{background:white;width:210mm;height:296mm;position:relative;padding:15mm 17mm;margin:auto;break-after:page}section:last-child{break-after:auto}
+header,footer{display:flex;justify-content:space-between;font:bold 10pt Arial;letter-spacing:1px;border-bottom:3px solid #d11c62;padding-bottom:4mm}footer{position:absolute;bottom:11mm;left:17mm;right:17mm;border:0;border-top:1px solid #8894ab;padding:4mm 0 0;color:#435273}
+h1{font-size:28pt;letter-spacing:-1px;line-height:1.1;margin:9mm 0 4mm}h2{font-size:15pt;margin:6mm 0 1mm;color:#9c1049}p{margin:1mm 0 3mm}aside{background:#eaf6f6;border-left:5px solid #00867d;padding:4mm;margin:5mm 0}code,pre{font:11pt/1.45 monospace}pre{margin:2mm 0 0}.pair{display:flex;gap:4mm}.pair aside{flex:1;margin:2mm 0}b{color:#10234e}small{font-size:10pt}li{margin:2mm 0}ol{padding-left:6mm}
+</style>
+<section><header>MSI UK • BETT 2027<span>01 / OPEN THE STAND</span></header>
+<h1>EdgeXpert stand handbook</h1>
+<p>For the presenter and technical lead • GB10-B • One monitor, two phones</p>
+<aside><b>Allow 60 seconds after power-on.</b> This is a planning allowance. Invite visitors only after a phone receives an answer and the speaker plays it aloud.</aside>
+<h2>Before the doors open</h2>
+<ol>
+<li>Set out the monitor, two charged phones, a speaker and printed copies of the examples on page 2. Keep the screen facing staff.</li>
+<li>For the offline demonstration, leave Ethernet unplugged and keep the EdgeXpert Wi-Fi hotspot on. Switch on the EdgeXpert. The classroom starts automatically before desktop sign-in.</li>
+<li>After 60 seconds, sign in and open <b>BETT 2027 Classroom</b> or visit <code>http://127.0.0.1:8001/teacher</code> on the host. Check that no live work is in progress. Keep previous submissions private.</li>
+<li>Choose <b>Class display</b>. On each phone scan <b>1. Join EdgeXpert Wi-Fi</b>, accept the connection even if it says “No internet”, then scan <b>2. Open the student page</b>. Keep the tab open.</li>
+<li>Check the network is <b>BETT-GB10-B</b>. If the page does not open, try <code>http://10.42.0.1</code> in the browser. Both addresses are local to this stand.</li>
+<li>Ask “How does ice melt?” Check that text appears progressively. Tap <b>Listen</b> and check the volume. Try a photo of sample A and check its transcription against the paper.</li>
+</ol>
+<h2>Before turning the screen towards visitors</h2>
+<p>Show only <b>Class display</b>. The first QR code contains the Wi-Fi password. Show it only to invited participants. Keep Settings, teacher notes, PINs and previous work out of view.</p>
+<footer>MSI UK • FIELD COPY<span>30 DEC 2026   /   1 OF 3</span></footer></section>
+<section><header>MSI UK • BETT 2027<span>02 / PRESENT</span></header>
+<h1>Show one private hint</h1>
+<p><b>Opening line</b> &nbsp; “Two pupils are working on equations. Watch what happens on both phones when the teacher sends a hint to just one pupil.”</p>
+<h2>0–1 minute &nbsp; Join and submit</h2>
+<p>Use the two QR codes on page 1. On each phone choose <b>Check my work → Type your work for teacher review</b>. Copy the lines exactly, including the mistake on A. Choose <b>Submit to teacher</b>.</p>
+<div class="pair"><aside><b>Phone A • Needs a hint</b><pre>2(x + 3) = 14
+2x + 6 = 14
+2x = 20
+x = 10</pre></aside><aside><b>Phone B • Leave unselected</b><pre>3x + 2 = 14
+3x = 12
+x = 4</pre></aside></div>
+<h2>1–2 minutes &nbsp; Review privately</h2>
+<p>Point out the two submissions. Turn the screen away before choosing <b>Back to teacher</b>. Match both anonymous labels. Select A only and choose <b>Review selected work</b>. The first error is line 3. Subtracting 6 gives 2x = 8.</p>
+<p>Check both inboxes are empty. Review the draft and check the recipient again. A useful hint is “Which operation undoes adding six? Try that step on both sides.”</p>
+<h2>2–3 minutes &nbsp; Confirm delivery</h2>
+<p>Choose <b>Approve and share</b>. Check that A receives the hint and B receives nothing. Return to <b>Class display</b> before showing the screen. For a fresh group, expect <b>2 Submitted → 1 Approved → 1 Received</b>. Receipt means the browser displayed the message.</p>
+<aside><b>For a five-minute demonstration</b> photograph a handwritten copy of A. Compare each line with the paper. If needed, use <b>Correct transcription → Save and recheck</b>, then reselect the corrected work before approval.</aside>
+<p>If the wrong phone receives anything, stop sharing, hide the screen and alert the stand lead. Use anonymous samples only.</p>
+<footer>MSI UK • FIELD COPY<span>30 DEC 2026   /   2 OF 3</span></footer></section>
+<section><header>MSI UK • BETT 2027<span>03 / RECOVER AND CLOSE</span></header>
+<h1>Keep the session running</h1>
+<h2>A phone cannot connect</h2>
+<p>Stay on the stand Wi-Fi. Temporarily switch off mobile data, reopen <code>http://10.42.0.1</code> and retry in the same tab. Restore mobile data afterwards. If asked to wait, allow one minute before resending. Check the original question is still in the box.</p>
+<h2>Both phones lose the student page</h2>
+<p>Pause for 15 seconds and retry. In one controlled test the gateway recovered in 10.74 seconds while the classroom kept running. If it remains unavailable, use the printed examples and ask the technical lead to open a terminal in the project folder.</p>
+<aside><code>./boot-bett.sh --check</code> &nbsp; Check services and local endpoints.<br>
+<code>./boot-bett.sh --start</code> &nbsp; Start missing user services with Ollama running. Repeat the check after warm-up. Escalate any remaining CHECK line.</aside>
+<p>Do not restart the classroom or power off during a session. Live work can be lost. If speech fails, check the output device and volume, then read the hint aloud.</p>
+<h2>Privacy and safeguarding</h2>
+<p>The hotspot demo uses local models. The optional internet route passes through Cloudflare. Use it only if the stand lead has verified it. Refer data handling questions to the lead. Do not promise that every connection is offline.</p>
+<p>If a visitor discloses harm, pause the demo, protect their privacy and follow the venue’s safeguarding procedure. The app does not automatically alert staff.</p>
+<h2>Between groups and at closing</h2>
+<p>Stop simulations. Check everyone has finished and obtain permission before <b>Clear class work</b>. Previous read-only work remains separate. For an online group, privately choose <b>Generate code → Save classroom code</b> to end earlier online sessions. Ask visitors to close their tabs. At closing, save authorised work and use Ubuntu’s normal shutdown.</p>
+<footer>MSI UK • FIELD COPY<span>30 DEC 2026   /   3 OF 3</span></footer></section></html>
