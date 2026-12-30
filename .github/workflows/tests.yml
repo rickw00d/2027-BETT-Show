@@ -1,0 +1,22 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  classroom:
+    # No GPU, model or handset is available here. Passing does not replace booth checks.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: classroom
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv .venv
+      - run: .venv/bin/python -m pip install -r requirements.txt -r requirements-hybrid.txt
+      - run: .venv/bin/python -m unittest discover -s tests
+      - run: node tests/check_examples.cjs
+      - run: node tests/tutor-stream.test.cjs
