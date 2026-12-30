@@ -1,0 +1,4 @@
+run,tutor,grader,pupils,text_requests,photos,failed,mean_tokens,p95_ttft_s,p95_reply_s,p95_photo_s,min_free_gib,thinking,passed,exact,repaired,verdict_ok,photo_test_pass,p95_tokens,reply_above_15s,max_reply_s,median_reply_s,ttft_above_5s,photos_above_10s
+run-20261230-025144,qwen25-fast,gemma4,50,710,20,0,25.0775,1.0871,15.8195,8.8384,38.7472,0,False,30,0,30,True,42,45,21.8568,8.88485,0,0
+run-20261230-030405,qwen25-fast,gemma4,50,712,20,0,24.948,1.6698,15.0986,9.1606,5.3126,0,False,30,0,30,True,40,36,25.4057,8.780750000000001,0,0
+run-mixed,qwen25-fast,gemma4,50,881,20,0,24.975,1.9932,9.6691,7.527,9.1287,0,True,30,0,30,True,39,1,15.9662,5.7996,0,0

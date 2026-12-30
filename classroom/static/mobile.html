@@ -154,6 +154,7 @@ async function ask(example) {
   const bot = bubble("bot", '<span class="spinner"></span>');
   bot.dir = "auto";
   let answer = "";
+  let filtered = false;
   const render = (meta = "") => { bot.innerHTML = Edge.md(answer) + meta; chat.scrollTop = chat.scrollHeight; };
   try {
     await Edge.streamPost("/api/tutor", {
@@ -165,6 +166,7 @@ async function ask(example) {
       else if (ev === "token") { answer += data.text; render(); }
       else if (ev === "replace") { answer = data.text; render(); }
       else if (ev === "done") {
+        filtered = Boolean(data.safety);
         render();
         const passage = bot.innerText;
         const meta = document.createElement("div");
@@ -189,7 +191,8 @@ async function ask(example) {
       q.dispatchEvent(new Event("input"));
     }
   }
-  if (answer) history.push({ role: "assistant", content: answer });
+  if (filtered) history.pop();
+  else if (answer) history.push({ role: "assistant", content: answer });
   setSending(false);
   if(document.getElementById("tutor").classList.contains("active")) q.focus({preventScroll:true});
 }

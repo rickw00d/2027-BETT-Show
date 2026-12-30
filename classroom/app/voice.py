@@ -47,7 +47,7 @@ def synthesise(text):
 @router.post("/api/speech")
 async def speech(body: Speech):
     text = body.text.strip()
-    if not any(c.isalnum() for c in text) or safety.output_violates(text):
+    if not any(c.isalnum() for c in text) or safety.final_output_violates(text):
         raise HTTPException(422, "This passage cannot be read aloud.")
     try:
         await asyncio.wait_for(slot.acquire(), timeout=6)

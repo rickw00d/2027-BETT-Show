@@ -1,0 +1,2 @@
+# Only needed for hybrid_benchmark.py photo conversion on Python 3.11
+Pillow==13.0.0

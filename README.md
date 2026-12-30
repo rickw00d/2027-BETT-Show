@@ -1,12 +1,18 @@
 # BETT 2027 · MSI EdgeXpert AI Classroom
 
-Visitors can ask an AI tutor for a hint, photograph handwritten maths and listen to feedback in British English. Teachers review work privately and choose which students receive their approved feedback. The standard EdgeXpert installation uses Ollama. The optional GB10 configuration runs the text tutor on llama.cpp with CUDA and keeps Ollama for handwritten maths. Both use the local `qwen2.5vl:7b` model. Download the models and voices before disconnecting from the internet.
+Visitors can ask an AI tutor for a hint, photograph handwritten maths and listen to feedback in British English. Teachers review work privately and choose which students receive their approved feedback. The standard EdgeXpert installation uses Ollama. The optional GB10 configuration runs the text tutor on llama.cpp with CUDA and keeps Ollama for handwritten maths. The exhibition profile pairs `qwen2.5vl:7b` for text with `gemma4:26b` for photo marking. Download the models and voices before disconnecting from the internet.
 
 [Install the GB10 fast tutor](INSTALL.md#optional-gb10-fast-tutor-for-50-simultaneous-questions) · [Run a 30- or 50-student benchmark](BENCHMARK.md)
 
 [Presentation brief](BETT_2027_BRIEF.md) · [GB10 measurements](evidence/gb10-classroom.csv)
 
-## How long do 50 students wait?
+## 50 pupils with simultaneous photo marking
+
+On 30 December 2026, GB10-B served **881 text requests and 20 photos without a failed request**. With 50 simulated pupils sharing 40 pre-warmed llama.cpp slots, P95 was **1.99 s to first text, 9.67 s to a complete reply and 7.53 s per photo**. One reply exceeded 15 s. The test used local model endpoints and synthetic worksheets. Phone, Wi-Fi, safeguarding and answer quality need separate checks.
+
+[Install the exhibition profile](INSTALL.md#gb10-hybrid-profile) · [Compare all three settings](BENCHMARK.md#hybrid-50)
+
+## Earlier text-only test on 28 December 2026
 
 On MSI EdgeXpert GB10-B, **all 50 simulated students received their first text within 1.73 seconds** with the pre-warmed llama.cpp tutor. The same 50 questions were submitted together on each runtime. The target was a 95th percentile time to first token (TTFT) of at most five seconds.
 
@@ -15,7 +21,7 @@ On MSI EdgeXpert GB10-B, **all 50 simulated students received their first text w
 | Ollama | 8/50 | 17.53 s | 31.81 s | 34.81 s |
 | llama.cpp with 50 pre-warmed slots | 50/50 | 1.71 s | 1.72 s | 10.08 s |
 
-Three further rounds used 150 different maths questions across three school levels. All succeeded, with a slowest first token of 1.82 s. These local HTTP tests include queuing and exclude startup, Wi-Fi and phone rendering. Long conversations and simultaneous photo marking still need testing. [Inspect the timings](docs/benchmarks/gb10-b-20261228/) or [repeat the test](BENCHMARK.md#gb10-b-首字延遲驗收).
+Three further rounds used 150 different maths questions across three school levels. All succeeded, with a slowest first token of 1.82 s. These local HTTP tests include queuing and exclude startup, Wi-Fi and phone rendering. Long conversations still need testing. [Inspect the timings](docs/benchmarks/gb10-b-20261228/) or [repeat the test](BENCHMARK.md#gb10-b-首字延遲驗收).
 
 ## Choose where to connect
 

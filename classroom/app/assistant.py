@@ -48,7 +48,7 @@ async def teaching_note(total, errors, incomplete):
         note = result.get("final", "").strip()
         if (proc.returncode or not result.get("ok") or result.get("provider") != "ollama"
                 or result.get("model") != MODEL or not note or len(note)>1400
-                or safety.output_violates(note)):
+                or safety.final_output_violates(note)):
             raise ValueError("No usable teaching note")
         for marker in (r"\(", r"\)", r"\[", r"\]", "**"):
             note = note.replace(marker, "")

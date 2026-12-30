@@ -2,6 +2,8 @@
 
 Rehearsal edition · British English · Use anonymous demonstration work only.
 
+**The multilingual video has been retired.** Use the live classroom or walk through the printed examples below. No replacement recording has been approved.
+
 ## Operator card
 
 1. **Before visitors arrive**, open the BETT 2027 Classroom shortcut or [Teacher workspace](http://127.0.0.1:8001/teacher) on the EdgeXpert. Check the room is empty. Confirm volume and try **Listen** with a sample answer.

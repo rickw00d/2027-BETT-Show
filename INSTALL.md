@@ -239,7 +239,7 @@ journalctl --user -u bett-tunnel --since '2 minutes ago' --no-pager
 
 This option changes the managed `bett-classroom.service` through a systemd user override. A manual launch uses the original settings in `classroom/.env`. Complete section 3 first and run the commands as the same demo user. Confirm that the classroom is idle and save anything needed before restarting.
 
-Tested on GB10-B with Ollama 0.40.18, its bundled llama-server and CUDA 13 libraries under `/usr/local/lib/ollama`, and the system Ollama copy of `qwen2.5vl:7b`. Keep the standard local installation for image marking. The separate text server uses about 27 GiB of GPU-addressable memory, 50 slots of 8,192 tokens each and an authenticated loopback endpoint on port 18181. A long conversation may exceed the slot limit. Run between sessions because restarting the classroom clears in-memory work.
+Tested on GB10-B with Ollama 0.40.18, its bundled llama-server and CUDA 13 libraries under `/usr/local/lib/ollama`, and the system Ollama copy of `qwen2.5vl:7b`. Keep the standard local installation for image marking. The original text-only tuning uses about 27 GiB of GPU-addressable memory, 50 slots of 8,192 tokens each and an authenticated loopback endpoint on port 18181. A long conversation may exceed the slot limit. Run between sessions because restarting the classroom clears in-memory work.
 
 ```bash
 systemctl --user is-enabled bett-classroom
@@ -250,6 +250,35 @@ ollama show qwen2.5vl:7b
 
 Proceed when the service is enabled, both checks print confirmation and the model is available. The installer reads the system model manifest under `/usr/share/ollama/.ollama/models`. Keep port 18181 on loopback only.
 
+### GB10 hybrid profile
+
+For the 30 December exhibition setup, run this block **before** the activation command below. Skip it on a fresh host for the original 50-slot configuration. Check existing overrides before replacing them. Save current work first. Restarting clears live submissions and feedback. Migration of the earlier teacher records on GB10-B was a separate operation. The installer does not export them.
+
+```bash
+ollama pull gemma4:26b && ollama show gemma4:26b
+```
+
+After confirming the model is available locally, configure the two user services.
+
+```bash
+units="$HOME/.config/systemd/user"
+mkdir -p "$units/bett-fast-tutor.service.d" "$units/bett-classroom.service.d"
+cat > "$units/bett-fast-tutor.service.d/95-hybrid.conf" <<'EOF'
+[Service]
+Environment=BETT_TUTOR_SLOTS=40
+Environment=BETT_TUTOR_BATCH=2048
+Environment=BETT_TUTOR_UBATCH=512
+EOF
+cat > "$units/bett-classroom.service.d/95-hybrid.conf" <<'EOF'
+[Service]
+Environment=GRADER_MODEL=gemma4:26b
+Environment=GRADER_BASE_URL=http://127.0.0.1:11434/v1
+Environment=MAX_GRADER_JOBS=1
+EOF
+```
+
+The classroom accepts 50 concurrent text requests. llama.cpp schedules them across 40 slots of 8,192 tokens each with continuous batching and Flash Attention. Ollama marks one photo at a time with reasoning disabled. Activate either profile from the repository root.
+
 ```bash
 bash classroom/deploy/install-fast-tutor.sh --activate
 systemctl --user is-active bett-fast-tutor bett-classroom
@@ -258,13 +287,15 @@ journalctl --user -u bett-fast-tutor -n 8
 
 ### Fast tutor checks
 
-Wait for **50 tutor slots ready**. The user service primes the shared teaching instructions before the classroom starts. The key stays under the user's private configuration directory. Do not copy it into the repository. Check GPU use with `nvidia-smi`. Recheck the bundled executable and model paths after Ollama upgrades. The model must stay installed.
+Wait for **40 tutor slots ready** on the hybrid profile or **50 tutor slots ready** on the original profile. The user service primes the shared teaching instructions before the classroom starts. The key stays under the user's private configuration directory. Do not copy it into the repository. Check GPU use with `nvidia-smi`. Recheck the bundled executable and model paths after Ollama upgrades. The model must stay installed.
 
 Confirm that `systemctl --user is-enabled bett-fast-tutor` reports `enabled` and `curl -fsS http://127.0.0.1:8001/api/info` shows `max_tutor` of 50. Ask a new question in [Student](http://127.0.0.1:8001/m) and check that the answer streams. Test photo marking separately. A green health check alone does not verify either task.
 
 If the tutor fails to start, inspect `journalctl --user -b -u bett-fast-tutor -u bett-classroom -n 60`. Check the model manifest, CUDA library, free memory and port 18181. Check that the demo user can read the private key without printing it. After correcting the fault, run `systemctl --user restart bett-fast-tutor` and wait for the readiness message. Confirm the before-login test in section 4 on each new host.
 
-### Benchmark acceptance
+For hybrid operation also check `grader_model` is `gemma4:26b` and `max_grader` is 1 in the local API response. [Repeat the 50-pupil mixed test](BENCHMARK.md#hybrid-50). GB10-B recorded P95 of 1.99 s for first text, 9.67 s for full replies and 7.53 s for photos.
+
+### Earlier text-only benchmark acceptance
 
 On GB10-B on 28 December 2026, the same model and 600-token output limit were used with 50 simultaneous requests. The target is 50 successful replies per round and a 95th percentile time to first non-blank text of at most five seconds. The 48th fastest request determines this percentile. [Run both workloads](BENCHMARK.md#gb10-b-首字延遲驗收) and compare the [recorded CSV files](docs/benchmarks/gb10-b-20261228/).
 
@@ -280,9 +311,12 @@ These are local HTTP measurements after warm-up. An earlier run without priming 
 
 ### Return to Ollama
 
-To return to the original Ollama configuration between sessions, move only the fast tutor override aside, reload and restart the classroom, then stop the additional runtime.
+To return to the original Ollama configuration between sessions, disable the hybrid and fast tutor overrides, reload and restart the classroom, then stop the additional runtime.
 
 ```bash
+for f in "$HOME"/.config/systemd/user/bett-{fast-tutor,classroom}.service.d/95-hybrid.conf; do
+  if [ -f "$f" ]; then mv "$f" "$f.disabled"; fi
+done
 mv ~/.config/systemd/user/bett-classroom.service.d/fast-tutor.conf ~/.config/systemd/user/bett-classroom.service.d/fast-tutor.conf.disabled
 systemctl --user daemon-reload
 systemctl --user restart bett-classroom

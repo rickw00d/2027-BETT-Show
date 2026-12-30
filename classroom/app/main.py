@@ -22,7 +22,8 @@ from fastapi.responses import FileResponse, RedirectResponse, Response, Streamin
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import config, hotspot, llm, prompts, safety, maths
+from . import config, hotspot, llm, prompts, safety, maths, safety_model
+from .inference import grading_options
 from .stats import STATS, hardware_loop
 from .room import room, router
 from .voice import router as voice_router
@@ -40,6 +41,7 @@ async def lifespan(_: FastAPI):
     task.cancel()
     await room.stop()
     await llm.close()
+    await safety_model.close()
 
 
 app = FastAPI(title="EdgeXpert Offline AI Classroom", lifespan=lifespan)
@@ -153,11 +155,15 @@ async def tutor(req: TutorRequest):
         options["reasoning_effort"] = "none"
 
     history = [m.model_dump() for m in req.messages[-config.MAX_HISTORY_MESSAGES:]]
+    user_turns = [m["content"] for m in history if m["role"] == "user"]
+    # Never replay a disclosure or blocked request supplied by a previous client.
+    if any(safety.check_input(m["content"]) for m in history[:-1]):
+        history = history[-1:]
     history[-1]["content"] += "\n\n" + prompts.REPLY_RULE
     messages = [{"role": "system", "content": prompts.tutor_system(req.level)}, *history]
 
     async def gen():
-        blocked = safety.check_input(last.content)
+        blocked = await safety_model.screen(user_turns)
         if blocked:
             yield sse("token", {"text": blocked})
             yield sse("done", {"tokens": 0, "seconds": 0, "tps": None, "safety": True})
@@ -175,7 +181,7 @@ async def tutor(req: TutorRequest):
             await tutor_slots.acquire()
 
         STATS.active_tutor += 1
-        counted, answer = 0, ""
+        counted, answer, emitted = 0, "", 0
         t0 = time.perf_counter()
         first_token_at = None
         try:
@@ -194,17 +200,25 @@ async def tutor(req: TutorRequest):
                 if ev["type"] == "reasoning":
                     yield sse("thinking", {})
                     continue
+                answer += ev["text"]
+                # Hold ambiguous fragments until the phrase is complete (e.g. naked eye).
+                if safety.hold_fragment(answer) or safety.output_violates(answer):
+                    if len(answer) - emitted < 64:
+                        continue
+                    break
                 if first_token_at is None:
                     first_token_at = time.perf_counter()
-                answer += ev["text"]
-                if safety.output_violates(answer):
-                    yield sse("replace", {"text": safety.BLOCKED_REPLY})
-                    break
-                yield sse("token", {"text": ev["text"]})
+                yield sse("token", {"text": answer[emitted:]})
+                emitted = len(answer)
+            unsafe = safety.final_output_violates(answer)
+            if unsafe:
+                yield sse("replace", {"text": safety.BLOCKED_REPLY})
+            elif emitted < len(answer):
+                yield sse("token", {"text": answer[emitted:]})
             secs = time.perf_counter() - t0
             gen_secs = time.perf_counter() - (first_token_at or t0)
             yield sse("done", {
-                "safety": bool(answer and safety.output_violates(answer)),
+                "safety": unsafe,
                 "tokens": counted,
                 "seconds": round(secs, 2),
                 "ttft": round((first_token_at or t0) - t0, 2),
@@ -275,6 +289,7 @@ async def grade(req: GradeRequest):
         text, usage = await llm.chat(
             config.GRADER_BASE_URL, config.GRADER_MODEL, messages,
             max_tokens=1500, temperature=0.1,
+            **grading_options(config.GRADER_MODEL),
             response_format={"type": "json_schema",
                              "json_schema": {"name": "grading", "schema": prompts.GRADER_SCHEMA}},
         )

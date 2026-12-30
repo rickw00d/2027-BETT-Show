@@ -251,4 +251,22 @@ for(const name of ["run","stop","reset"])$(name).onclick=async()=>{
    report(r.workers?"Simulation started with "+r.workers+" parallel request(s).":name==="stop"?"Stopped.":"Class work cleared.");
  }catch(e){report(e.message)}
 };
+async function showPreviousWork(){
+ const records=await api("previous-work");
+ if(!records.length)return;
+ $("previousTitle").textContent="Previous work · "+records.length+" submissions · read only";
+ for(const entry of records){
+   const item=document.createElement("details");
+   const heading=document.createElement("summary");
+   const status=entry.received?"Approved and received":entry.shared?"Approved":"Submitted";
+   heading.textContent=entry.student+" · "+status+(entry.corrected?" · Transcription corrected":"");
+   const lines=document.createElement("pre");
+   lines.textContent=[entry.problem,...entry.working,
+     entry.hint?(entry.verified?"SymPy check: ":"AI suggestion (unverified): ")+entry.hint:""].join("\n");
+   item.append(heading,lines);
+   $("previousRecords").append(item);
+ }
+ $("previousWork").hidden=false;
+}
+showPreviousWork().catch(()=>report("Previous work could not be loaded."));
 buttons();poll();

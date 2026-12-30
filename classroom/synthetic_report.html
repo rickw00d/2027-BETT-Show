@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BETT 2027 · Synthetic worksheet review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f8;color:#001744;font:16px/1.45 system-ui,sans-serif}
+header{background:#001744;color:white;border-bottom:5px solid #ff007f}
+main,header>div{width:min(1210px,94vw);margin:auto;padding:28px 0}
+b.kicker{color:#2edba9;letter-spacing:.15em;font-size:12px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,4vw,42px);letter-spacing:-.04em;margin:7px 0}
+h2{font-size:21px}h3{font-size:16px}header p{max-width:82ch;color:#dfe6ff}
+small,aside{font-size:14px;color:#445579}aside{margin:12px 0 24px;max-width:100ch}
+.scroll{overflow:auto;background:white;border:1px solid #d7deec;border-radius:12px}table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap}
+th,td{padding:12px 15px}td{font-variant-numeric:tabular-nums}td:first-child,th:first-child{text-align:left;font-weight:700}
+th{background:#eaeefa;font-size:13px}tr+tr td{border-top:1px solid #e4e8f3}label{display:grid;font-size:13px;gap:5px;font-weight:700}
+button,select{cursor:pointer;color:#001744;font:inherit;border:1px solid #b5c2da;padding:9px 12px;border-radius:8px;background:white}
+button:hover,button[aria-current=true]{background:#001744;color:white}button[aria-current=true]{box-shadow:inset 0 -4px #ff007f}
+button:focus-visible,select:focus-visible{outline:3px solid #8a6cf4}
+.filters,nav,.title{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.filters{padding:14px 0;align-items:end}.filters strong{margin-left:auto;padding-bottom:6px}nav{gap:5px;margin:4px 0 16px}nav button{font-size:13px;padding:7px 10px}
+.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px}
+article{border:1px solid #d7deec;padding:18px;border-radius:14px;background:white;min-width:0}
+article img{display:block;width:100%;border-radius:8px;margin:15px 0 10px}
+.title{justify-content:space-between}.badge{border-radius:6px;background:#e9edfa;padding:3px 8px;font-size:13px;font-weight:650}
+.good{color:#005636;background:#d0f8ec}.bad{color:#87164a;background:#ffe0ef}
+.lines{font:17px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:7px 0}
+.entry+.entry{margin-top:12px;padding-top:12px;border-top:1px solid #e0e6f0}
+.note{margin-top:10px;font-size:14px}footer{padding:22px 0;font-size:14px;color:#445579}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.filters strong{margin-left:0}.title{gap:6px}article{padding:13px}}
+</style>
+<header><div><b class="kicker">BETT 2027 &nbsp; / &nbsp; MSI EDGEXPERT GB10</b>
+<h1>Can the grader copy what it sees?</h1>
+<p>30 synthetic worksheets · 10 simulated writing styles · 20 altered digits. Each image includes crossed-out numbers and uneven lighting. These results do not establish accuracy on real handwriting.</p>
+</div></header>
+<main>
+<div id="results"></div>
+<aside>Exact means all lines match after formatting normalisation. The separate equations check also ignores “Solve the equation”, “for x” and one duplicated first or last line. It does not affect pass marks. A repair changes an incorrect step into a correct one. The timing columns show the 95th percentile during ten simultaneous tutor sessions and 20 sequential photos. Targets are 5 s for first text, 15 s for a full reply and 10 s for a photo.</aside>
+<h2>Inspect a worksheet</h2>
+<div class="filters">
+<label>Illumination<select id="light"><option value="">All levels</option><option value="0">Dim</option><option value="1">Low</option><option value="2">Very low</option></select></label>
+<label>Reference<select id="typo"><option value="">All sheets</option><option value="1">Digit altered</option><option value="0">Correct control</option></select></label>
+<label>Result<select id="match"><option value="">All results</option><option value="different">Any mismatch</option><option value="exact">All exact</option><option value="repaired">Any repair</option></select></label>
+<strong id="count" aria-live="polite"></strong>
+</div>
+<nav id="index" aria-label="Worksheets"></nav>
+<section id="details" class="layout"></section>
+<footer>Brightness is mean JPEG luma on a 0–255 scale. It is not a lux measurement. Crossed-out marks are excluded from the reference. The local model endpoints were tested directly, without phones, Wi-Fi or the safeguarding pipeline.</footer>
+</main>
+<script>
+const {rows,models,levels}=/*DATA*/;
+const el=id=>document.getElementById(id);
+function add(parent,tag,text,cls=''){
+ const n=document.createElement(tag);n.className=cls;
+ if(text!==undefined)n.textContent=text;parent.append(n);return n
+}
+const seconds=v=>v?Number(v).toFixed(2)+' s':'—';
+if(models.length){
+ const table=add(add(el('results'),'div',undefined,'scroll'),'table'),head=add(table,'tr');
+ for(const k of ['Photo grader','Exact','Equations','Repaired','First text','Full reply','Photo','Load failures','Thinking','Both gates'])add(head,'th',k);
+ for(const m of models){
+   const tr=add(table,'tr');
+   for(const v of [m.model,m.exact+'/30',m.equations_match+'/30',m.repaired,seconds(m.p95_ttft_s),seconds(m.p95_reply_s),seconds(m.p95_photo_s),m.failed,m.thinking,m.photo_pass==='True'&&m.mixed_pass==='True'?'Pass':'Below target'])add(tr,'td',v);
+ }
+}
+function select(row){
+ for(const b of el('index').children)b.setAttribute('aria-current',String(b.textContent===row.id));
+ const panel=el('details');panel.replaceChildren();
+ const left=add(panel,'article'),right=add(panel,'article'),head=add(left,'div',undefined,'title');
+ add(head,'h2',row.id+' · '+levels[+row.level]);add(head,'span',row.writer+' · '+row.scratches+' crossed out · luma '+row.luma,'badge');
+ const image=add(left,'img');image.alt='Simulated worksheet '+row.id;image.src='data:image/jpeg;base64,'+row.photo;
+ add(left,'small','Exposure factor '+row.exposure+' · 960 × 720 px');
+ const ref=add(right,'div',undefined,'entry');
+ add(ref,'h3','Reference transcription');
+ for(const [i,line] of row.lines.split(' | ').entries())add(ref,'div',line,'lines'+(i===Number(row.wrong_line)&&row.after?' bad':''));
+ add(ref,'small',row.after?'Altered line: '+row.before+' → '+row.after:'Correct control · no digit altered');
+ for(const m of models){
+  const r=row[m.grader],section=add(right,'div',undefined,'entry'),h=add(section,'div',undefined,'title');
+  add(h,'h3',m.model); add(h,'span',r.status+' · '+seconds(r.seconds),'badge '+(r.status==='exact'?'good':'bad'));
+  if(r.status!=='exact' && r.equations_match)add(section,'small','Equations match after extra wording or repeated lines are removed.');
+  add(section,'div',(r.read||r.detail||'No transcription').split(' | ').join('\n'),'lines');
+ }
+}
+function update(){
+ const list=rows.filter(r=>{
+  const states=models.map(m=>r[m.grader].status),filter=el('match').value;
+  return (!el('light').value||el('light').value===r.level)&&
+   (!el('typo').value||el('typo').value===String(+!!r.after))&&
+   (!filter||(filter==='different'?states.some(s=>s!=='exact'):filter==='exact'?states.every(s=>s==='exact'):states.includes(filter)));
+ });
+ el('index').replaceChildren();el('details').replaceChildren();
+ el('count').textContent=list.length+' / '+rows.length+' sheets';
+ for(const r of list)add(el('index'),'button',r.id).onclick=()=>select(r);
+ if(list.length)select(list[0]);else add(el('details'),'p','No matching sheets.');
+}
+for(const s of document.querySelectorAll('select'))s.onchange=update;
+update();
+</script>
+</html>

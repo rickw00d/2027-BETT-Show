@@ -1,5 +1,33 @@
 # 30 或 50 名學生同時提問的等待時間
 
+<a id="hybrid-50"></a>
+## 2026-12-30 GB10-B 50 人文字與照片混合壓測
+
+Qwen2.5-VL 7B 使用 llama.cpp，Gemma 4 26B 使用 Ollama。每輪 50 名模擬學生同步開始，收到回答後等一秒再問，並逐張批改 20 張合成圖。所有時間為預熱後含模型排隊的 P95 秒數，依各類成功請求排序取第 ⌈0.95 × N⌉ 筆。每輪零失敗、未偵測到思考輸出。
+
+| 槽位 | 批次 / 微批次 | 文字請求 | 首字 ≤5 | 完整回答 ≤15 | 照片 ≤10 | 結果 |
+|---:|---:|---:|---:|---:|---:|---|
+| 50 | 4096 / 1024 | 710 | 1.09 | 15.82 | 8.84 | 未通過 |
+| 48 | 1024 / 256 | 712 | 1.67 | 15.10 | 9.16 | 未通過 |
+| 40 | 2048 / 512 | 881 | 1.99 | 9.67 | 7.53 | 通過 |
+
+[比較 CSV](docs/benchmarks/gb10-b-hybrid-20261230/comparison.csv) · [40 槽逐筆資料](docs/benchmarks/gb10-b-hybrid-20261230/mixed.csv)
+
+40 槽完整回答 P95 比 50 槽低 38.9%，首字增加 0.91 秒。最慢回答 15.97 秒，僅一筆超過 15 秒。三輪使用相同提示詞、600 token 生成上限與每槽 8,192 token 上下文。每種配置各測一次，測試環境可用記憶體不同。最後兩輪使用隔離家教端點，尚未測量正式教室安全分類、手機或 Wi-Fi 延遲，也未評分回答品質。40 槽沿用 48 槽輪相同 Gemma 的獨立轉錄成績，30/30 逐行相符，未擅自改對。混測的 20 張照片另行實際送出。仍需真人手寫驗證。
+
+先完成 [混合設定](INSTALL.md#gb10-hybrid-profile)，依 [合成圖指南](docs/LOCAL-MODELS.md#reproducible-simulation-with-dim-lighting-and-crossed-out-writing) 安裝依賴並生成一次種子 20271237 的資料。空堂時在專案根目錄執行，使用新的測試資料夾以免混入舊報表。
+
+```bash
+cd classroom
+.venv/bin/python -m pip install -r requirements-hybrid.txt
+work=$(mktemp -d reports/hybrid50-XXXXXX)
+cp -r reports/synthetic-20271237/{photos,truth.csv,synthetic.json} "$work/"
+.venv/bin/python hybrid_benchmark.py check --work "$work" --graders gemma4 &&
+.venv/bin/python hybrid_benchmark.py run --work "$work" --graders gemma4 --pupils 50 --photos 20
+```
+
+此指令使用目前啟用的家教端點，會重新測試獨立轉錄與混合負載。檢查 run 目錄下的 report.md、summary-photos.csv 和 summary-mixed.csv。照片及學生資料留在本機。
+
 ## 50 人壓測
 
 在專案根目錄執行。下列第一個指令用相同的 50 題分兩輪測試，第二個指令另開隔離教室驗證同步，不會呼叫模型。

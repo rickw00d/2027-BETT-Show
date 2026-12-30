@@ -121,3 +121,7 @@ header nav [aria-current=page],header nav [aria-current=page]:hover{color:white;
   header nav [data-sheet]{white-space:normal;text-align:center;padding:4px 1px;font-size:clamp(11px,2.75vw,14px);min-height:58px}
   header nav a[href="/logout"]{grid-column:1/-1;min-height:28px}
 }
+
+#previousWork { margin: 1rem 0; padding: .8rem; border: 1px solid currentColor; border-radius: .6rem; }
+#previousWork summary { cursor: pointer; font-weight: 600; padding: .45rem; }
+#previousWork pre { white-space: pre-wrap; overflow-wrap: anywhere; }
