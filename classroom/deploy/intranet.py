@@ -6,13 +6,13 @@ import ipaddress
 import json
 import subprocess
 import time
+from collections import Counter, OrderedDict
 
 import httpx
 import qrcode
 import qrcode.image.svg
 import uvicorn
 from starlette.applications import Starlette
-from starlette.background import BackgroundTask
 from starlette.responses import JSONResponse, RedirectResponse, Response, StreamingResponse
 from starlette.routing import Route
 
@@ -24,6 +24,48 @@ student.css voice.css voice.js workbook.png workspace.css
 GET = {"/m", "/wall", "/station", "/api/stats", "/api/info"}
 GET.update("/static/" + name for name in ASSETS.split())
 POST = {"/api/" + name for name in "hello tutor grade submit inbox speech".split()}
+
+# One phone must not occupy every tutor slot. Polling routes stay unlimited.
+PER_MINUTE = {"/api/tutor": 10, "/api/grade": 10, "/api/submit": 10, "/api/speech": 20}
+AT_ONCE = {"/api/tutor": 2, "/api/grade": 1}
+
+
+class Limits:
+    """Fixed one-minute windows with bounded memory for a single worker."""
+    def __init__(self):
+        self.counters = OrderedDict()
+
+    def exhausted(self, key, maximum):
+        window, count = self.counters.get(key, (None, 0))
+        return window == int(time.monotonic() // 60) and count >= maximum
+
+    def allow(self, key, maximum):
+        window = int(time.monotonic() // 60)
+        old, count = self.counters.pop(key, (window, 0))
+        count = count + 1 if old == window else 1
+        self.counters[key] = window, count
+        if len(self.counters) > 4096:
+            self.counters.popitem(last=False)
+        return count <= maximum
+
+
+class Relay(StreamingResponse):
+    """Always free the device slot, including when a phone leaves mid-reply."""
+    def __init__(self, *args, release, client, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.release, self.client = release, client
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            self.release()
+            await self.client.aclose()
+
+
+def slow_down(message, seconds):
+    return JSONResponse({"detail": message}, status_code=429,
+                        headers={"Retry-After": str(seconds), "Cache-Control": "no-store"})
 
 
 def address(interface, network):
@@ -44,6 +86,8 @@ def gateway(ip, network, transport=None, *, hotspot=False):
     url = f"http://{host}"
     buf = io.BytesIO()
     qrcode.make(url + "/m", image_factory=qrcode.image.svg.SvgPathImage, border=1).save(buf)
+
+    limits, active = Limits(), Counter()
 
     async def serve(req):
         if not req.client or ipaddress.ip_address(req.client.host) not in network:
@@ -74,11 +118,28 @@ def gateway(ip, network, transport=None, *, hotspot=False):
             if req.headers.get("content-type", "").split(";")[0] != "application/json":
                 return Response(status_code=415)
             headers["Content-Type"] = "application/json"
+        # Load tests from the EdgeXpert itself are exempt.
+        peer = req.client.host
+        limited = peer != ip
+        if limited and path in PER_MINUTE and not limits.allow((peer, path), PER_MINUTE[path]):
+            return slow_down("You have sent a lot of requests. Please wait a minute and try again.", 60)
         body = bytearray()
         async for chunk in req.stream():
             if len(body) + len(chunk) > 6 * 1024 * 1024:
                 return Response(status_code=413)
             body.extend(chunk)
+
+        slot = (peer, path) if limited and path in AT_ONCE else None
+        if slot and active[slot] >= AT_ONCE[path]:
+            return slow_down("Please wait for your current reply to finish.", 5)
+        if slot:
+            active[slot] += 1
+
+        def release():
+            if slot:
+                active[slot] -= 1
+                if not active[slot]:
+                    del active[slot]
 
         client = httpx.AsyncClient(trust_env=False, timeout=240, transport=transport)
         streaming = False
@@ -92,14 +153,15 @@ def gateway(ip, network, transport=None, *, hotspot=False):
                 return JSONResponse(data)
             out = {k: v for k, v in result.headers.items()
                    if k in ("content-type", "content-language", "cache-control")}
-            response = StreamingResponse(result.aiter_bytes(), status_code=result.status_code,
-                                         headers=out, background=BackgroundTask(client.aclose))
+            response = Relay(result.aiter_bytes(), status_code=result.status_code,
+                             headers=out, release=release, client=client)
             streaming = True
             return response
         except httpx.HTTPError:
             return Response(status_code=502)
         finally:
             if not streaming:
+                release()
                 await client.aclose()
 
     return Starlette(routes=[Route("/{path:path}", serve, methods=["GET", "POST"])])

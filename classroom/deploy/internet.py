@@ -22,7 +22,7 @@ from starlette.applications import Starlette
 from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from starlette.routing import Route
 
-from .intranet import GET, LOCAL, POST
+from .intranet import GET, LOCAL, POST, Limits
 
 CONFIG = Path.home() / ".config" / "bett-classroom"
 TEACHER_GET = {"/teacher", "/static/teacher.js", "/static/teacher.css", "/api/teacher/state"}
@@ -64,25 +64,6 @@ def credentials(folder):
     if len(teacher) < 32 or len(student) < 12 or teacher == student:
         raise ValueError("Use distinct generated keys for teacher and student")
     return teacher.encode(), student.encode()
-
-
-class Limits:
-    """Fixed one-minute windows with bounded memory for a single worker."""
-    def __init__(self):
-        self.counters = OrderedDict()
-
-    def exhausted(self, key, maximum):
-        window, count = self.counters.get(key, (None, 0))
-        return window == int(time.monotonic() // 60) and count >= maximum
-
-    def allow(self, key, maximum):
-        window = int(time.monotonic() // 60)
-        old, count = self.counters.pop(key, (window, 0))
-        count = count + 1 if old == window else 1
-        self.counters[key] = window, count
-        if len(self.counters) > 4096:
-            self.counters.popitem(last=False)
-        return count <= maximum
 
 
 def replace_secret(folder, name, value):
