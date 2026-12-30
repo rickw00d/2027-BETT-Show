@@ -169,6 +169,11 @@ async def tutor(req: TutorRequest):
             yield sse("done", {"tokens": 0, "seconds": 0, "tps": None, "safety": True})
             return
 
+        if prompts.asks_about_service(last.content):
+            yield sse("token", {"text": prompts.PRIVACY_REPLY})
+            yield sse("done", {"tokens": 0, "seconds": 0, "tps": None, "safety": False})
+            return
+
         queue_start = time.perf_counter()
         if tutor_slots.locked():
             STATS.queued += 1

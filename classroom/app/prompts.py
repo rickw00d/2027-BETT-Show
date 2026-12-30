@@ -1,5 +1,22 @@
 """系統提示詞。"""
 
+import re
+
+PRIVACY_REPLY = "Please ask a member of staff to explain how this classroom handles data and connects to the internet."
+
+
+def asks_about_service(text: str) -> bool:
+    """Route service questions without intercepting general computing lessons."""
+    text = " ".join(text.casefold().split())
+    return bool(re.search(
+        r"\b(?:my|our|this classroom's|your) (?:personal )?(?:data|privacy|messages|photos|questions|chat history)\b"
+        r".{0,70}\b(?:stor\w*|sav\w*|online|private|shar\w*|sent|safe|kept|deleted)\b"
+        r"|\b(?:store|save|share|send|keep|delete|see|read) (?:my|our) (?:data|messages|photos|questions|chat history)\b"
+        r"|\b(?:are|is|do|does|can) (?:you|this|the tutor|this app|this classroom) (?:work |run |fully |always |access |use |need |connect to |connected to |the |an |a |have )*"
+        r"\b(?:online|offline|internet|private|privacy|cloud|wi-fi)\b"
+        r"|\b(?:your|this app's) privacy policy\b", text))
+
+
 LEVELS = {
     "primary": "a primary school pupil (age 7-11). Use very simple words and short sentences.",
     "secondary": "a secondary school student (age 11-16).",

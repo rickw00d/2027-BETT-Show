@@ -285,6 +285,16 @@ systemctl --user is-active bett-fast-tutor bett-classroom
 journalctl --user -u bett-fast-tutor -n 8
 ```
 
+### GB10 boot checks
+
+Run as the exhibition desktop user after installing the hybrid profile, intranet and hotspot units. The script uses the existing systemd services. It leaves Cloudflare and the public gateway unchanged.
+
+- `./boot-bett.sh --check` checks startup settings, running units and local HTTP endpoints without making changes.
+- `./boot-bett.sh --enable` enables user lingering and the four user services for future boots. The system Ollama service must already be enabled. This does not restart a class.
+- `./boot-bett.sh --start` starts missing user services when Ollama is running. It leaves active units running. Repeat the check after warm-up if needed.
+
+Verify a cold boot separately with the internet disconnected and a second device connected to the hotspot before desktop login. Confirm a live question and photo submission. For the tested GB10-B Python environment, use `classroom/requirements-gb10.lock` as a pip constraints file with the required packages. Fresh installation from this snapshot is pending verification.
+
 ### Fast tutor checks
 
 Wait for **40 tutor slots ready** on the hybrid profile or **50 tutor slots ready** on the original profile. The user service primes the shared teaching instructions before the classroom starts. The key stays under the user's private configuration directory. Do not copy it into the repository. Check GPU use with `nvidia-smi`. Recheck the bundled executable and model paths after Ollama upgrades. The model must stay installed.

@@ -6,7 +6,11 @@ Visitors can ask an AI tutor for a hint, photograph handwritten maths and listen
 
 [Presentation brief](BETT_2027_BRIEF.md) · [GB10 measurements](evidence/gb10-classroom.csv)
 
-## 50 pupils with simultaneous photo marking
+## Latest privacy update · 30 December 2026
+
+The updated tutor completed 882 text requests alongside 20 simulated photos with 50 pupils. P95 was **2.01 s to first text, 10.86 s to completion and 8.01 s per photo**. These [model timings](docs/benchmarks/gb10-b-p0-20261230/) exclude the classroom gateway and network. Run [boot checks](INSTALL.md#gb10-boot-checks) before opening the booth.
+
+## Earlier tuning run with simultaneous photo marking
 
 On 30 December 2026, GB10-B served **881 text requests and 20 photos without a failed request**. With 50 simulated pupils sharing 40 pre-warmed llama.cpp slots, P95 was **1.99 s to first text, 9.67 s to a complete reply and 7.53 s per photo**. One reply exceeded 15 s. The test used local model endpoints and synthetic worksheets. Phone, Wi-Fi, safeguarding and answer quality need separate checks.
 

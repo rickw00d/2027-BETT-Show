@@ -1,0 +1,2 @@
+tutor,grader,pupils,text_requests,photos,failed,mean_tokens,p95_ttft_s,p95_reply_s,p95_photo_s,min_free_gib,thinking,passed
+qwen25-fast,gemma4,50,882,20,0,25.7664,2.0147,10.8603,8.0137,42.854,0,True
